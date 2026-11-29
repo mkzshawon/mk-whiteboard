@@ -22,20 +22,20 @@ window.PADA_HELP = [
   },
   {
     title: { bn: "Ribbon: উপরের সারি (Logo, File, Edit, Insert, Help)", en: "Ribbon: top row (Logo, File, Edit, Insert, Help)" },
-    keywords: "ribbon menu file edit insert help মেনু",
+    keywords: "ribbon menu file edit insert help মেনু logo",
     body: {
       bn:
         "উপরের প্রথম সারিতে PADA-র Logo ও মেনু আছে:\n\n" +
         "File: Open File (Board, PDF, Image, Word, Video, PowerPoint), Save As (PDF, Image, Board .pada), Rename, Duplicate, Close। এগুলো নির্বাচিত tab-এ কাজ করে।\n" +
         "Edit: Tab BG (রং বদলানো) ও Grid (গ্রিড ধরন)। নির্বাচিত tab-এ কাজ করে।\n" +
-        "Insert: Table ও Clip Art।\n" +
+        "Insert: Table, Clip Art, Conversion ও Constants।\n" +
         "Help: এই সহায়িকা।\n\n" +
         "মেনুতে ক্লিক করলে তালিকা খোলে। বাইরে ক্লিক করলে বন্ধ হয়।",
       en:
         "The top row has the PADA logo and the menus:\n\n" +
         "File: Open File (Board, PDF, Image, Word, Video, PowerPoint), Save As (PDF, Image, Board .pada), Rename, Duplicate, Close. These work on the selected tab.\n" +
         "Edit: Tab BG (background colour) and Grid (grid style). These work on the selected tab.\n" +
-        "Insert: Table and Clip Art.\n" +
+        "Insert: Table, Clip Art, Conversion and Constants.\n" +
         "Help: this guide.\n\n" +
         "Click a menu to open its list. Click outside to close it.",
     },
@@ -48,14 +48,48 @@ window.PADA_HELP = [
         "দ্বিতীয় সারিতে Tab 01, Tab 02 ইত্যাদি থাকে। একটি Tab এক একটি আলাদা বোর্ড।\n\n" +
         "Tab-এ ক্লিক করলে সেটি খোলে।\n" +
         "সক্রিয় Tab-এর পাশে (x) সবসময় দেখা যায়। অন্য Tab-এর ওপর মাউস নিলে (x) দেখা যায়।\n" +
-        "(x) চাপলে Tab বন্ধ হবে, তবে আগে জিজ্ঞাসা করবে কিভাবে সংরক্ষণ করবেন।\n\n" +
-        "Ribbon-এর ডান প্রান্তে: minimise (ছোট করা), resize (window ছোট/বড়), close (PADA বন্ধ)।",
+        "(x) চাপলে Tab বন্ধ হবে, তবে আগে জিজ্ঞাসা করবে কিভাবে সংরক্ষণ করবেন (নিচে দেখুন)।",
       en:
         "The second row has Tab 01, Tab 02 and so on. Each tab is a separate board.\n\n" +
         "Click a tab to open it.\n" +
         "The (x) is always visible on the active tab. On other tabs it appears when the mouse is over them.\n" +
-        "Clicking (x) closes the tab, but first it asks how to save it.\n\n" +
-        "At the right end of the Ribbon: minimise (send to the taskbar), resize (make the window smaller or full size), close (close PADA).",
+        "Clicking (x) closes the tab, but first it asks how to save it (see below).",
+    },
+  },
+  {
+    title: { bn: "Ribbon: minimise, resize ও close", en: "Ribbon: minimise, resize and close" },
+    keywords: "minimise resize close বোতাম window taskbar ছোট বড় বন্ধ",
+    body: {
+      bn:
+        "Ribbon-এর ডান প্রান্তের তিনটি বোতাম:\n\n" +
+        "Minimise (–): PADA window taskbar-এ চলে যাবে। taskbar-এর PADA আইকনে ক্লিক করলে আবার ফিরবে।\n" +
+        "Resize (▢): window-র আকার বদলায়: পূর্ণ স্ক্রিন থেকে ছোট window, আবার ক্লিক করলে পূর্ণ স্ক্রিনে ফিরবে।\n" +
+        "Close (×): PADA বন্ধ হবে। তার আগে প্রতিটি খোলা tab-এর জন্য একটি করে জিজ্ঞাসা আসবে (নিচে দেখুন)।",
+      en:
+        "The three buttons at the right end of the Ribbon:\n\n" +
+        "Minimise (–): the PADA window goes to the taskbar. Click the PADA icon in the taskbar to bring it back.\n" +
+        "Resize (▢): changes the window size: from full screen to a smaller window, and back to full screen with another click.\n" +
+        "Close (×): closes PADA. Before that, every open tab asks how to save it (see below).",
+    },
+  },
+  {
+    title: { bn: "Close: প্রতিটি tab-এর জন্য সংরক্ষণের জিজ্ঞাসা", en: "Close: the save question for each tab" },
+    keywords: "close save dont save সংরক্ষণ না করে বন্ধ rename বন্ধ করা",
+    body: {
+      bn:
+        "PADA বা কোনো tab বন্ধ করার আগে প্রতিটি tab-এর জন্য একটি বাক্স আসবে, যাতে tab-এর নাম দেখা যায়। বাক্সের বোতাম:\n\n" +
+        "Save as .pada: বোর্ডটি PADA ফাইল হিসেবে সংরক্ষণ হবে।\n" +
+        "Save as PDF বা Save as Image: বোর্ডটি PDF বা ছবি হিসেবে সংরক্ষণ হবে।\n" +
+        "Rename: নাম বদলান। নতুন নাম দিয়ে বাক্সটি আবার আসবে।\n" +
+        "Don't save: সংরক্ষণ না করে বন্ধ করবে।\n" +
+        "Cancel: কিছু না করে ফিরে যাবে; PADA বা tab বন্ধ হবে না।",
+      en:
+        "Before PADA or a tab closes, a box appears for each tab, showing its name. The buttons:\n\n" +
+        "Save as .pada: the board is saved as a PADA file.\n" +
+        "Save as PDF or Save as Image: the board is saved as a PDF or a picture.\n" +
+        "Rename: change the name. The box appears again with the new name.\n" +
+        "Don't save: closes without saving.\n" +
+        "Cancel: goes back without doing anything; PADA or the tab stays open.",
     },
   },
   {
@@ -87,6 +121,7 @@ window.PADA_HELP = [
         "T  Text: লেখা।\n" +
         "N  Note: নোট বাক্স।\n" +
         "E  Eraser: মোছা।\n" +
+        "Z  Laser, Spot Light, Reveal: নিচের 'Z মেনু' অংশে দেখুন।\n" +
         "B  Magnifier: একটি অংশ বড় করে দেখানো।",
       en:
         "Toolbar tools (with keyboard shortcuts):\n\n" +
@@ -103,6 +138,7 @@ window.PADA_HELP = [
         "T  Text: text.\n" +
         "N  Note: note box.\n" +
         "E  Eraser: erase drawings.\n" +
+        "Z  Laser, Spot Light, Reveal: see the 'Z menu' topic.\n" +
         "B  Magnifier: show part of the board enlarged.",
     },
   },
@@ -117,7 +153,8 @@ window.PADA_HELP = [
         "সরাতে: নির্বাচিত শেপ ধরে টানুন।\n" +
         "আকার বদলাতে: কোণের ছোট বিন্দু ধরে টানুন।\n" +
         "তীর কী দিয়ে ১ একক সরবে, Shift + তীর দিয়ে ১০ একক।\n" +
-        "Delete চাপলে মুছবে।",
+        "Delete চাপলে মুছবে।\n" +
+        "কিছু নির্বাচিত না থাকলে তীর কী Reveal-এর পর্দা সরাতে বা ফেরাতে কাজ করে।",
       en:
         "Press V or choose Select.\n\n" +
         "Click a shape to select it.\n" +
@@ -125,7 +162,8 @@ window.PADA_HELP = [
         "To move: drag the selected shape.\n" +
         "To resize: drag one of the small handles at the corners.\n" +
         "Arrow keys move the selection by 1 unit; Shift + arrow keys by 10.\n" +
-        "Delete removes it.",
+        "Delete removes it.\n" +
+        "When nothing is selected, the arrow keys reveal or cover Reveal covers instead.",
     },
   },
   {
@@ -185,20 +223,26 @@ window.PADA_HELP = [
     },
   },
   {
-    title: { bn: "Laser ও Spot Light ও Reveal (Z মেনু)", en: "Laser, Spot Light and Reveal (Z menu)" },
-    keywords: "laser spot light reveal z মেনু পর্দা হাইলাইট",
+    title: { bn: "Z মেনু: Laser, Spot Light ও Reveal", en: "Z menu: Laser, Spot Light and Reveal" },
+    keywords: "laser spot light reveal z মেনু পর্দা হাইলাইট লেজার",
     body: {
       bn:
         "Z চাপলে বা Z-তে ক্লিক করলে তিনটি বিকল্প আসে:\n\n" +
         "Laser ▸: Red, Blue বা Green বেছে নিন। Laser দিয়ে আঁকলে রেখাটি কিছুক্ষণ পরে নিজে থেকে মুছে যায়। এটি বোর্ডে সেভ হয় না, শুধু দেখানোর জন্য।\n\n" +
         "Spot Light: ক্যানভাসে একটি এলাকা টেনে নিন। বাকি অংশ কালো পর্দায় ঢেকে যাবে, নির্বাচিত অংশ উজ্জ্বল থাকবে। Esc চাপলে বা খালি জায়গায় ক্লিক করলে সরবে।\n\n" +
-        "Reveal: ক্যানভাসে টেনে সাদা পর্দা আঁকুন, যা নিচের লেখা ঢেকে রাখে। Select-এ ফিরে → (ডান তীর) চাপলে একটি একটি করে পর্দা সরবে। ← (বাম তীর) চাপলে শেষটি আবার ঢাকবে। Ctrl + Shift + R চাপলে সব পর্দা ফিরবে।\n\n" +
+        "Reveal: ক্যানভাসে টেনে সাদা পর্দা আঁকুন, যা নিচের লেখা বা শেপ ঢেকে রাখে। Select-এ ফিরে:\n" +
+        "→ (ডান তীর): একটি পর্দা বাম থেকে ডানে সরে যায়, ১.৫ সেকেন্ডে।\n" +
+        "← (বাম তীর): শেষে সরানো পর্দাটি ডান থেকে বাঁয়ে ফিরে আসে, ১.৫ সেকেন্ডে।\n" +
+        "Ctrl + Shift + R: সব পর্দা একসাথে ফিরে আসে।\n\n" +
         "Esc চাপলে Spot Light বা Reveal থেকে বের হয়ে Select-এ ফিরবেন।",
       en:
         "Press Z, or click Z, to get three choices:\n\n" +
         "Laser ▸: choose Red, Blue or Green. A laser line fades away by itself after a moment. It is not saved on the board; it is only for showing.\n\n" +
         "Spot Light: drag a box on the canvas. The rest of the board is covered by a dark veil and the chosen part stays bright. Press Esc or click an empty place to remove it.\n\n" +
-        "Reveal: drag on the canvas to draw a white cover that hides what is under it. Go back to Select and press → (right arrow) to uncover one cover at a time. ← (left arrow) covers the last one again. Ctrl + Shift + R shows all covers again.\n\n" +
+        "Reveal: drag on the canvas to draw a white cover that hides the text or shapes under it. Go back to Select and press:\n" +
+        "→ (right arrow): one cover wipes away from left to right, in 1.5 seconds.\n" +
+        "← (left arrow): the last uncovered cover comes back from right to left, in 1.5 seconds.\n" +
+        "Ctrl + Shift + R: all covers come back at once.\n\n" +
         "Press Esc to leave Spot Light or Reveal and return to Select.",
     },
   },
@@ -256,6 +300,62 @@ window.PADA_HELP = [
         "Insert → Table থেকে টেবিল যোগ করুন। ঘরে ক্লিক করে লিখুন, Enter দিয়ে পরের লাইনে যান। কলামের সীমারেখা টেনে চওড়া বা সরু করা যায়।",
       en:
         "Add a table from Insert → Table. Click a cell and type; press Enter to go to the next line. Drag a column border to make the column wider or narrower.",
+    },
+  },
+  {
+    title: { bn: "Insert → Conversion: একক রূপান্তর", en: "Insert → Conversion: unit conversion" },
+    keywords: "conversion unit একক রূপান্তর length area volume weight mass time temperature speed pressure force energy power torque frequency angle",
+    body: {
+      bn:
+        "Insert → Conversion-এর তালিকা থেকে একটি বিষয় বাছুন: Length, Area, Volume, Weight / Mass, Time, Temperature, Speed / Velocity, Acceleration, Density, Pressure, Force, Energy, Work, Power, Torque, Frequency, Angle।\n\n" +
+        "জানালা খুললে শিরোনামে বিষয়ের নাম দেখাবে, যেমন \"Conversion of Length\"।\n" +
+        "প্রথম সারি: বাম দিকে Conversion from (কোন একক থেকে), ডান দিকে Conversion to (কোন এককে)।\n" +
+        "দ্বিতীয় সারি: বাম দিকে Insert value (মান লিখুন), ডান দিকে ফলাফল।\n" +
+        "তৃতীয় সারির ডান দিকে OK বোতাম। Enter চাপলেও হবে।\n" +
+        "ফলাফলে ক্লিক করলে তা কপি হবে। তারপর ক্যানভাসে Ctrl+V চাপলে text (A) হিসেবে বসবে।\n\n" +
+        "Temperature-এ Celsius, Fahrenheit, Kelvin, Rankine ও Réaumur রূপান্তর করা যায়।",
+      en:
+        "Choose a topic from Insert → Conversion: Length, Area, Volume, Weight / Mass, Time, Temperature, Speed / Velocity, Acceleration, Density, Pressure, Force, Energy, Work, Power, Torque, Frequency, Angle.\n\n" +
+        "The window title shows the topic, for example \"Conversion of Length\".\n" +
+        "First row: on the left Conversion from (the unit you have), on the right Conversion to (the unit you want).\n" +
+        "Second row: on the left Insert value (type the number), on the right the result.\n" +
+        "Third row, right side: the OK button. Pressing Enter also works.\n" +
+        "Click the result to copy it. Then press Ctrl+V on the canvas to place it as text (A).\n\n" +
+        "Temperature converts between Celsius, Fahrenheit, Kelvin, Rankine and Réaumur.",
+    },
+  },
+  {
+    title: { bn: "Insert → Constants: বৈজ্ঞানিক ধ্রুবক", en: "Insert → Constants: scientific constants" },
+    keywords: "constants ধ্রুবক physical constant symbol value speed of light planck boltzmann avogadro mathematical pi",
+    body: {
+      bn:
+        "Insert → Constants-এর তালিকা থেকে একটি বিভাগ বাছুন, যেমন Fundamental Physical Constants, Gravitational & Astronomical Constants, Electromagnetic Constants, Chemistry & Molecular Constants, Mathematical Constants ইত্যাদি।\n\n" +
+        "জানালার বাম দিকে বিভাগের তালিকা। ডান দিকে সেই বিভাগের ধ্রুবকগুলো: Constant Name, Symbol ও Value।\n" +
+        "বাম তালিকায় অন্য বিভাগে ক্লিক করলে ডান দিকের তালিকা বদলাবে।\n" +
+        "একটি সারিতে ক্লিক করলে তা কপি হবে, তারপর ক্যানভাসে Ctrl+V চাপলে text হিসেবে বসবে।",
+      en:
+        "Choose a category from Insert → Constants, for example Fundamental Physical Constants, Gravitational & Astronomical Constants, Electromagnetic Constants, Chemistry & Molecular Constants, Mathematical Constants and so on.\n\n" +
+        "The left side of the window lists the categories. The right side shows that category's constants: Constant Name, Symbol and Value.\n" +
+        "Click another category on the left to change the list on the right.\n" +
+        "Click a row to copy it, then press Ctrl+V on the canvas to place it as text.",
+    },
+  },
+  {
+    title: { bn: "জানালা (Help, Conversion, Constants): সরানো ও resize", en: "Windows (Help, Conversion, Constants): moving and resizing" },
+    keywords: "window জানালা সরানো resize drag floating help conversion constants",
+    body: {
+      bn:
+        "Help, Conversion ও Constants জানালাগুলো ক্যানভাসের ওপর ভাসে।\n\n" +
+        "সরাতে: জানালার উপরের শিরোনাম-পট্টি ধরে টানুন। জানালা স্ক্রিনের বাইরে পুরো চলে যাবে না।\n" +
+        "আকার বদলাতে: জানালার ডান-নিচের কোণ ধরে টানুন।\n" +
+        "জানালা খোলা থাকলেও ক্যানভাসে আঁকা ও লেখা যায়।\n" +
+        "বন্ধ করতে: x চিহ্নে ক্লিক করুন, অথবা Esc চাপুন।",
+      en:
+        "The Help, Conversion and Constants windows float above the canvas.\n\n" +
+        "To move: drag the title bar at the top. The window cannot be dragged completely off the screen.\n" +
+        "To resize: drag the bottom-right corner.\n" +
+        "You can still draw and write on the canvas while a window is open.\n" +
+        "To close: click the x, or press Esc.",
     },
   },
   {
@@ -323,11 +423,11 @@ window.PADA_HELP = [
       bn:
         "কোনো শেপ, লেখা বা রেখা নির্বাচিত থাকলে Style Panel-এ দেখা যায়:\n" +
         "রং, লাইনের মোটা, স্বচ্ছতা, লেখার আকার ও ধরন।\n" +
-        "ক্যানভাসের খালি জায়গায় ক্লিক করলে Panel লুকায়।",
+        "ক্যানভাসের খালি জায়গায় ক্লিক করলে Panel লুকায়। Toolbar-এর আকার বদলালে Panel-ও একই অনুপাতে ছোট-বড় হয়।",
       en:
         "When a shape, text or line is selected, the Style Panel shows:\n" +
         "its colour, line thickness, transparency, text size and font.\n" +
-        "A click on an empty part of the canvas hides the panel.",
+        "A click on an empty part of the canvas hides the panel. When the Toolbar size changes, the panel changes in the same proportion.",
     },
   },
   {
@@ -335,9 +435,11 @@ window.PADA_HELP = [
     keywords: "presentation প্রেজেন্টেশন ক্লাস দেখানো full screen",
     body: {
       bn:
-        "Reveal (পর্দা) ও Spot Light (হাইলাইট) ক্লাসে দেখানোর জন্য ভালো। Laser দিয়ে বোর্ডের দিকে নির্দেশ করা যায়। Ribbon-এর minimise দিয়ে অন্য window-র সাথে কাজ করুন।",
+        "Reveal (পর্দা) ও Spot Light (হাইলাইট) ক্লাসে দেখানোর জন্য ভালো। Reveal-এর পর্দা → ও ← তীর কী দিয়ে ধাপে ধাপে সরানো যায়।\n" +
+        "Laser দিয়ে বোর্ডের দিকে নির্দেশ করা যায়। Ribbon-এর minimise দিয়ে অন্য window-র সাথে কাজ করুন।",
       en:
-        "Reveal (covers) and Spot Light (highlight) are good for teaching. Use the Laser to point at the board. Use the Ribbon's minimise to switch to other windows.",
+        "Reveal (covers) and Spot Light (highlight) are good for teaching. Reveal covers can be removed step by step with the → and ← arrow keys.\n" +
+        "Use the Laser to point at the board. Use the Ribbon's minimise to switch to other windows.",
     },
   },
   {
@@ -348,14 +450,14 @@ window.PADA_HELP = [
         "কোনো কিছু কাজ না করলে:\n" +
         "১. Tool বাছা আছে কিনা দেখুন (Select বা নির্দিষ্ট টুল)।\n" +
         "২. Esc চেপে বের হয়ে আবার চেষ্টা করুন।\n" +
-        "৩. Word খুলতে সমস্যা হলে LibreOffice আছে কিনা দেখুন।\n" +
-        "৪. Video ব্রাউজারের window-র ওপর পরিষ্কার না দেখালেও এটি স্বাভাবিক।",
+        "৩. একটি জানালা না সরলে বা resize না হলে, তার শিরোনাম-পট্টি বা কোণ ধরে আবার চেষ্টা করুন।\n" +
+        "৪. Word খুলতে সমস্যা হলে LibreOffice আছে কিনা দেখুন।",
       en:
         "If something does not work:\n" +
         "1. Check that the right tool is chosen (Select or the tool you need).\n" +
         "2. Press Esc to leave the current mode and try again.\n" +
-        "3. If Word does not open, check that LibreOffice is installed.\n" +
-        "4. A video in another window may not show clearly over PADA; this is expected.",
+        "3. If a window does not move or resize, try again from its title bar or its bottom-right corner.\n" +
+        "4. If Word does not open, check that LibreOffice is installed.",
     },
   },
 ];
