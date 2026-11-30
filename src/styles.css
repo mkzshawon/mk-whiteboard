@@ -2730,6 +2730,7 @@ body {
 
 /* The voice caption: a subtitle fixed on the screen (it does not scroll with the board) */
 #voice-caption {
+  transition: bottom 0.45s ease;
   position: fixed;
   left: 50%;
   transform: translateX(-50%);

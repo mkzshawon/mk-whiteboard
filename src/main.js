@@ -3633,10 +3633,16 @@
     const shown = voiceLines.length ? voiceLines.slice(-2).join("\n") : voiceNote;
     el.textContent = shown;
     el.style.display = shown ? "block" : "none";
-    const tb = toolbarEl.getBoundingClientRect();
-    // above the Toolbar when it is at the bottom; near the bottom edge when it is at a side
-    const barTop = tb.top > window.innerHeight * 0.5 ? tb.top : window.innerHeight - 40;
-    el.style.bottom = Math.max(8, window.innerHeight - barTop + 12) + "px";
+    // The Toolbar in its home place (bottom centre): the caption sits just above it.
+    // When the Toolbar is docked to a corner or a side, the caption takes its place at the bottom centre
+    // (the CSS transition animates the move).
+    const atHome = (toolbarEl.dataset.dock || "home") === "home";
+    if (atHome) {
+      const tb = toolbarEl.getBoundingClientRect();
+      el.style.bottom = Math.max(8, window.innerHeight - tb.top + 12) + "px";
+    } else {
+      el.style.bottom = "16px";
+    }
   }
 
   function startVoice() {
@@ -3742,6 +3748,7 @@
   function applyToolbarState() {
     toolbarEl.classList.toggle("collapsed", tbMinimised);
     toolbarEl.dataset.dock = tbDock;
+    if (document.getElementById("voice-caption")) drawCaption(); // the caption follows the Toolbar
     // a top column starts below the tab bar, so it never covers the tabs or their menu
     const tabsEl = document.getElementById("tabs");
     toolbarEl.style.top = tbDock === "t" && tabsEl ? tabsEl.getBoundingClientRect().bottom + 12 + "px" : "";
