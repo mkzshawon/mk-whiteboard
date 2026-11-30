@@ -14,5 +14,6 @@ contextBridge.exposeInMainWorld("padaDesktop", {
   readFile: (filePath) => ipcRenderer.invoke("pada:readFile", filePath),
   autoSave: (json) => ipcRenderer.invoke("pada:autoSave", json),
   loadAutosave: () => ipcRenderer.invoke("pada:loadAutosave"),
+  transcribe: (wavData, lang) => ipcRenderer.invoke("pada:transcribe", wavData, lang),
   onColor: (callback) => ipcRenderer.on("pada:color", (_event, index) => callback(index)),
 });

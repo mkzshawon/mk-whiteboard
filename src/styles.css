@@ -2717,3 +2717,31 @@ body {
   max-height: none;
   height: 100%;
 }
+
+/* Section titles inside a menu (for example Language and Source in Voice to Text) */
+.rb-drop .tm-head {
+  padding: 4px 10px 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b6890;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* The voice caption: a subtitle fixed on the screen (it does not scroll with the board) */
+#voice-caption {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  pointer-events: none;
+  max-width: 92vw;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  white-space: pre;
+  text-shadow: 0 0 3px #000, 0 0 6px #000, 1px 1px 2px #000, -1px -1px 2px #000, 1px -1px 2px #000, -1px 1px 2px #000;
+}

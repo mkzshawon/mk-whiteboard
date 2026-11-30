@@ -1,9 +1,10 @@
 // PADA desktop overlay: a transparent, frameless, always-on-top window that shows the PADA whiteboard.
 // This folder lives inside the pada repository, so the whiteboard is one folder up: ../index.html
-const { app, BrowserWindow, globalShortcut, screen, ipcMain, dialog, shell } = require("electron");
+const { app, BrowserWindow, globalShortcut, screen, ipcMain, dialog, shell, session, desktopCapturer } = require("electron");
 const path = require("path");
-const { spawn } = require("child_process");
+const { spawn, execFile } = require("child_process");
 const fs = require("fs");
+const os = require("os");
 const AdmZip = require("adm-zip");
 const { pathToFileURL } = require("url");
 
@@ -529,8 +530,42 @@ ipcMain.on("pada:window", (_event, action) => {
   }
 });
 
+// ---------- Voice to Text (offline): whisper.cpp runs on one WAV file at a time ----------
+const whisperExe = path.join(__dirname, "whisper", "whisper-cli.exe");
+const whisperModel = path.join(__dirname, "models", "ggml-small.bin");
+
+ipcMain.handle("pada:transcribe", async (_event, wavData, lang) => {
+  if (!fs.existsSync(whisperExe) || !fs.existsSync(whisperModel)) {
+    throw new Error("Whisper program or model not found: pada-desktop\\whisper and pada-desktop\\models");
+  }
+  const tmpWav = path.join(app.getPath("temp"), "pada-voice-" + Date.now() + ".wav");
+  fs.writeFileSync(tmpWav, Buffer.from(wavData));
+  try {
+    const out = await new Promise((resolve, reject) => {
+      // lang: "bn", "en" or "auto" (Bangla + English); no timestamps, no progress text
+      execFile(
+        whisperExe,
+        // greedy decoding (1 candidate) and all CPU threads: much faster, slightly less exact
+        ["-m", whisperModel, "-f", tmpWav, "-l", lang, "-nt", "-np", "-bs", "1", "-bo", "1", "-t", String(Math.max(2, os.cpus().length))],
+        { windowsHide: true, timeout: 120000, maxBuffer: 8 * 1024 * 1024 },
+        (err, stdout) => (err ? reject(err) : resolve(stdout))
+      );
+    });
+    return out.replace(/\s+/g, " ").trim();
+  } finally {
+    fs.unlink(tmpWav, () => {});
+  }
+});
+
 app.whenReady().then(() => {
   createWindow();
+
+  // Speaker: the system sound (loopback) of the whole screen; the picture itself is not used
+  session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
+    desktopCapturer.getSources({ types: ["screen"] }).then((sources) => {
+      callback({ video: sources[0], audio: "loopback" });
+    });
+  });
 
   // Ctrl+Alt+P: switch between drawing mode and click-through mode
   globalShortcut.register("CommandOrControl+Alt+P", () => setPassThrough(!passThrough));

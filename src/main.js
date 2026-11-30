@@ -3195,12 +3195,27 @@
     const constHtml = (window.PADA_CONSTANTS || []).map((c, i) => btn("const", c.name, ' data-idx="' + i + '"')).join("");
     // long lists (Conversion, Constants) wrap into columns instead of scrolling, so their sub-menus are not clipped
     const longItem = (label, sub) => '<div class="tm-item"><div class="tm-label">' + label + ' &#9656;</div><div class="tm-sub tm-long">' + sub + "</div></div>";
-    return btn("insert-table", "Table") + clipArtMenuHtml() + longItem("Conversion", convHtml) + longItem("Constants", constHtml);
+    const tick = (on) => (on ? "✔ " : "   ");
+    const voiceHtml =
+      '<div class="tm-head">Language</div>' +
+      btn("v-lang", tick(voiceOpts.lang === "bn") + "Bangla", ' data-lang="bn"') +
+      btn("v-lang", tick(voiceOpts.lang === "en") + "English", ' data-lang="en"') +
+      btn("v-lang", tick(voiceOpts.lang === "auto") + "Bangla + English", ' data-lang="auto"') +
+      "<hr />" +
+      '<div class="tm-head">Source</div>' +
+      btn("v-src", tick(voiceOpts.mic) + "Microphone", ' data-src="mic"') +
+      item("Microphone input", btn("v-mic", tick(voiceOpts.micId === null) + "Auto detect", ' data-mic=""') +
+        voiceMicList.map((m) => btn("v-mic", tick(voiceOpts.micId === m.id) + m.label, ' data-mic="' + m.id + '"')).join("")) +
+      btn("v-src", tick(voiceOpts.spk) + "Speaker", ' data-src="spk"') +
+      "<hr />" +
+      (voiceOn ? btn("v-stop", "Stop") : btn("v-start", "Start"));
+    return btn("insert-table", "Table") + clipArtMenuHtml() + longItem("Conversion", convHtml) + longItem("Constants", constHtml) + item("Voice to Text", voiceHtml);
   }
 
   function openRibbonMenu(name, anchor) {
     if (rbDropEl && rbDropEl.dataset.name === name) return closeRibbonMenu();
     closeRibbonMenu();
+    if (name === "Insert") refreshMics();
     const r = anchor.getBoundingClientRect();
     const drop = document.createElement("div");
     drop.className = "rb-drop";
@@ -3221,6 +3236,14 @@
       }
       const b = e.target.closest("button");
       if (!b) return;
+      if (b.dataset.act === "v-lang" || b.dataset.act === "v-src" || b.dataset.act === "v-mic") {
+        // a tick changes and the menu stays open, so more ticks can be chosen
+        runRibbonAction(b.dataset.act, b);
+        const name = drop.dataset.name;
+        closeRibbonMenu();
+        openRibbonMenu(name, document.querySelector('.rb-menu-btn[data-rb="' + name + '"]'));
+        return;
+      }
       closeRibbonMenu();
       runRibbonAction(b.dataset.act, b);
     });
@@ -3242,6 +3265,14 @@
     else if (act === "grid") setBoardGrid(i, b.dataset.grid);
     else if (act === "insert-table") openTableDialog();
     else if (act === "help") openHelp();
+    else if (act === "v-lang") voiceOpts.lang = b.dataset.lang;
+    else if (act === "v-src") voiceOpts[b.dataset.src] = !voiceOpts[b.dataset.src];
+    else if (act === "v-mic") {
+      voiceOpts.micId = b.dataset.mic || null;
+      voiceOpts.mic = true;
+    }
+    else if (act === "v-start") startVoice();
+    else if (act === "v-stop") stopVoice();
     else if (act === "conv") openConversion(Number(b.dataset.idx));
     else if (act === "const") openConstants(Number(b.dataset.idx));
     else if (act === "clip") insertClipPath(b.dataset.path);
@@ -3566,6 +3597,97 @@
       });
       showGroup(catIndex);
     });
+  }
+
+  /* ---------- Voice to Text (Microphone / Speaker, Bangla / English) ---------- */
+
+  let voiceOpts = { lang: "bn", mic: true, micId: null, spk: false }; // micId null = Auto detect
+  let voiceMicList = [];   // the computer's microphones, for the menu
+  let voiceOn = false;
+  let voiceLines = [];     // all recognised lines (only the last two are shown)
+  let voiceNote = "";      // a status or error line
+  const VOICE_LINE_CHARS = 48;
+
+  function refreshMics() {
+    if (!window.PADA_VOICE) return;
+    window.PADA_VOICE.listMics().then((list) => {
+      voiceMicList = list;
+      // the Insert menu is shown again so the new names appear
+      if (rbDropEl && rbDropEl.dataset.name === "Insert") rbDropEl.innerHTML = ribbonMenuHtml("Insert");
+    });
+  }
+
+  // The subtitle: a fixed line on the screen, above the Toolbar. It does not move when the board scrolls.
+  function captionElement() {
+    let el = document.getElementById("voice-caption");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "voice-caption";
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function drawCaption() {
+    const el = captionElement();
+    const shown = voiceLines.length ? voiceLines.slice(-2).join("\n") : voiceNote;
+    el.textContent = shown;
+    el.style.display = shown ? "block" : "none";
+    const tb = toolbarEl.getBoundingClientRect();
+    // above the Toolbar when it is at the bottom; near the bottom edge when it is at a side
+    const barTop = tb.top > window.innerHeight * 0.5 ? tb.top : window.innerHeight - 40;
+    el.style.bottom = Math.max(8, window.innerHeight - barTop + 12) + "px";
+  }
+
+  function startVoice() {
+    if (voiceOn) return;
+    if (!voiceOpts.mic && !voiceOpts.spk) {
+      voiceNote = "Tick Microphone or Speaker first.";
+      drawCaption();
+      alert("Tick Microphone or Speaker first.");
+      return;
+    }
+    voiceLines = [];
+    voiceNote = "Listening…";
+    voiceOn = true;
+    drawCaption();
+    window.PADA_VOICE.start(
+      { mic: voiceOpts.mic, micId: voiceOpts.micId, spk: voiceOpts.spk },
+      voiceOpts.lang,
+      appendVoiceText,
+      (msg) => {
+        // the error is shown on the subtitle line
+        voiceNote = "Error: " + msg;
+        voiceLines = [];
+        stopVoice(true);
+      }
+    );
+  }
+
+  // Words go on the line until it is about 48 characters long, then a new line starts
+  function appendVoiceText(text) {
+    if (!voiceOn) return;
+    voiceNote = "";
+    for (const w of text.split(" ")) {
+      if (!w) continue;
+      if (!voiceLines.length) {
+        voiceLines.push(w);
+        continue;
+      }
+      const last = voiceLines[voiceLines.length - 1];
+      if ((last + " " + w).length > VOICE_LINE_CHARS) voiceLines.push(w);
+      else voiceLines[voiceLines.length - 1] = last + " " + w;
+    }
+    drawCaption();
+  }
+
+  // Stop: the last lines stay on the screen until Start is chosen again
+  function stopVoice(keepNote) {
+    if (!voiceOn) return;
+    voiceOn = false;
+    window.PADA_VOICE.stop();
+    if (!keepNote && !voiceLines.length) voiceNote = "";
+    drawCaption();
   }
 
   /* ---------- Toolbar visibility & eraser menu ---------- */
