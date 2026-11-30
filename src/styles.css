@@ -2453,10 +2453,20 @@ body {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
-/* Insert ▸ Conversion / Constants: a long list scrolls inside the menu */
+/* Sub-menus must not clip their own sub-menus (Clip Art ▸ subject ▸ group) */
 .rb-drop .tm-sub {
+  overflow: visible;
+}
+
+/* Insert ▸ Conversion / Constants: a long list wraps into columns (no scroll bar) */
+.rb-drop .tm-sub.tm-long {
   max-height: 70vh;
-  overflow-y: auto;
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+
+.rb-drop .tm-sub.tm-long > button {
+  min-width: 190px;
 }
 
 /* ---------- Conversion and Scientific Constants windows ---------- */

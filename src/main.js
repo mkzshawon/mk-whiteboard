@@ -3193,7 +3193,9 @@
     // Insert
     const convHtml = (window.PADA_UNITS || []).map((c, i) => btn("conv", c.name, ' data-idx="' + i + '"')).join("");
     const constHtml = (window.PADA_CONSTANTS || []).map((c, i) => btn("const", c.name, ' data-idx="' + i + '"')).join("");
-    return btn("insert-table", "Table") + item("Clip Art", clipArtMenuHtml()) + item("Conversion", convHtml) + item("Constants", constHtml);
+    // long lists (Conversion, Constants) wrap into columns instead of scrolling, so their sub-menus are not clipped
+    const longItem = (label, sub) => '<div class="tm-item"><div class="tm-label">' + label + ' &#9656;</div><div class="tm-sub tm-long">' + sub + "</div></div>";
+    return btn("insert-table", "Table") + clipArtMenuHtml() + longItem("Conversion", convHtml) + longItem("Constants", constHtml);
   }
 
   function openRibbonMenu(name, anchor) {
