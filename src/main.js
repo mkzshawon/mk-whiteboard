@@ -3630,14 +3630,21 @@
 
   function drawCaption() {
     const el = captionElement();
-    const shown = voiceLines.length ? voiceLines.slice(-2).join("\n") : voiceNote;
+    // the caption is shown only while Voice to Text runs (and an error stays visible)
+    let shown = "";
+    if (voiceOn) shown = voiceLines.length ? voiceLines.slice(-2).join("\n") : voiceNote;
+    else if (voiceNote.indexOf("Error") === 0) shown = voiceNote;
     el.textContent = shown;
     el.style.display = shown ? "block" : "none";
     // The Toolbar in its home place (bottom centre): the caption sits just above it.
     // When the Toolbar is docked to a corner or a side, the caption takes its place at the bottom centre
     // (the CSS transition animates the move).
-    const atHome = (toolbarEl.dataset.dock || "home") === "home";
-    if (atHome) {
+    const dock = toolbarEl.dataset.dock || "home";
+    const folded = toolbarEl.classList.contains("collapsed");
+    // above the Toolbar at home (folded or not), and above it when it is expanded in a corner;
+    // at the bottom centre when it is folded in a corner or docked to a side column
+    const aboveIt = dock === "home" || ((dock === "l" || dock === "r") && !folded);
+    if (aboveIt) {
       const tb = toolbarEl.getBoundingClientRect();
       el.style.bottom = Math.max(8, window.innerHeight - tb.top + 12) + "px";
     } else {
@@ -3666,6 +3673,13 @@
         voiceNote = "Error: " + msg;
         voiceLines = [];
         stopVoice(true);
+      },
+      (msg) => {
+        // a status line (Listening… / Recognising…) while no words are there yet
+        if (voiceOn && !voiceLines.length) {
+          voiceNote = msg;
+          drawCaption();
+        }
       }
     );
   }
@@ -3687,12 +3701,13 @@
     drawCaption();
   }
 
-  // Stop: the last lines stay on the screen until Start is chosen again
+  // Stop: the subtitle disappears from the screen (an error message stays visible)
   function stopVoice(keepNote) {
     if (!voiceOn) return;
     voiceOn = false;
     window.PADA_VOICE.stop();
-    if (!keepNote && !voiceLines.length) voiceNote = "";
+    voiceLines = [];
+    if (!keepNote) voiceNote = "";
     drawCaption();
   }
 

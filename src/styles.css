@@ -2738,7 +2738,8 @@ body {
   pointer-events: none;
   max-width: 92vw;
   color: #ffffff;
-  font-family: inherit;
+  /* Bangla letters need a font that has them (Windows: Nirmala UI or Vrinda) */
+  font-family: "Nirmala UI", "Vrinda", "Shonar Bangla", "Segoe UI", sans-serif;
   font-size: 22px;
   font-weight: 600;
   line-height: 1.35;

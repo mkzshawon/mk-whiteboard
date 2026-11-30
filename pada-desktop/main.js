@@ -534,6 +534,12 @@ ipcMain.on("pada:window", (_event, action) => {
 const whisperExe = path.join(__dirname, "whisper", "whisper-cli.exe");
 const whisperModel = path.join(__dirname, "models", "ggml-small.bin");
 
+// Bangla speech: a sentence written in Bangla script tells Whisper to write Bangla letters, not Latin spelling
+function promptFor(lang) {
+  if (lang === "bn" || lang === "auto") return ["--prompt", "এটি বাংলায় একটি কথোপকথন।"];
+  return [];
+}
+
 ipcMain.handle("pada:transcribe", async (_event, wavData, lang) => {
   if (!fs.existsSync(whisperExe) || !fs.existsSync(whisperModel)) {
     throw new Error("Whisper program or model not found: pada-desktop\\whisper and pada-desktop\\models");
@@ -545,8 +551,9 @@ ipcMain.handle("pada:transcribe", async (_event, wavData, lang) => {
       // lang: "bn", "en" or "auto" (Bangla + English); no timestamps, no progress text
       execFile(
         whisperExe,
-        // greedy decoding (1 candidate) and all CPU threads: much faster, slightly less exact
-        ["-m", whisperModel, "-f", tmpWav, "-l", lang, "-nt", "-np", "-bs", "1", "-bo", "1", "-t", String(Math.max(2, os.cpus().length))],
+        // greedy decoding and all CPU threads: faster. The sound filter is done in voice.js (a strict no-speech
+        // threshold removed Bangla speech, because Bangla is less certain for the small model)
+        ["-m", whisperModel, "-f", tmpWav, "-l", lang, "-nt", "-np", "-bs", "1", "-bo", "1", "-t", String(Math.max(2, os.cpus().length)), ...promptFor(lang)],
         { windowsHide: true, timeout: 120000, maxBuffer: 8 * 1024 * 1024 },
         (err, stdout) => (err ? reject(err) : resolve(stdout))
       );

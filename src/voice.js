@@ -5,7 +5,7 @@
 window.PADA_VOICE = (function () {
   const RATE = 16000;        // Whisper works with 16 kHz audio
   const CHUNK_SECONDS = 5;   // length of each piece of speech sent to Whisper
-  const MIN_LEVEL = 0.002;   // quieter pieces are skipped, so silence does not turn into made-up words
+  const MIN_LEVEL = 0.0015;  // quieter pieces are skipped, so silence does not turn into made-up words
 
   let running = false;
   let ctx = null;
@@ -18,6 +18,7 @@ window.PADA_VOICE = (function () {
   let lang = "bn";
   let onText = null;
   let onError = null;
+  let onStatus = () => {};
 
   function stopStreams() {
     streams.forEach((s) => s.getTracks().forEach((t) => t.stop()));
@@ -83,6 +84,30 @@ window.PADA_VOICE = (function () {
     return view.buffer;
   }
 
+  // Whisper writes sounds as [clicking], (music), ♪ ... ; these are not speech, so they are removed.
+  // A piece with no letters left (or only one short word of noise) is dropped.
+  // Phrases that Whisper invents on silence or noise (only when they are the whole piece)
+  const INVENTED = [
+    "thank you", "thanks for watching", "thank you for watching", "subscribe", "bye", "you",
+    "subtitles by", "amara org", "www", "music", "applause", "silence",
+  ];
+
+  function cleanSpeech(raw) {
+    if (!raw) return "";
+    let s = String(raw)
+      .replace(/\[[^\]]*\]/g, " ")
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/\*[^*]*\*/g, " ")
+      .replace(/[♪♫♬🎵🎶]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const letters = s.match(/[A-Za-z\u0980-\u09FF]/g) || [];
+    if (letters.length < 3) return "";
+    const plain = s.toLowerCase().replace(/[^a-z ]/g, "").trim();
+    if (INVENTED.includes(plain)) return "";
+    return s;
+  }
+
   function sendPiece() {
     const parts = pieces;
     const n = pieceLength;
@@ -97,9 +122,13 @@ window.PADA_VOICE = (function () {
     });
     let sum = 0;
     for (let i = 0; i < n; i++) sum += pcm[i] * pcm[i];
-    if (Math.sqrt(sum / n) < MIN_LEVEL) return; // silence
     const level = Math.sqrt(sum / n);
-    console.log("[voice] piece level " + level.toFixed(4) + ", sending to Whisper (" + lang + ")");
+    console.log("[voice] piece level " + level.toFixed(5) + (level < MIN_LEVEL ? " (too quiet, skipped)" : ""));
+    if (level < MIN_LEVEL) {
+      onStatus("Listening… (microphone is very quiet)");
+      return; // silence
+    }
+    console.log("[voice] sending to Whisper (" + lang + ")");
     if (pending >= 2) {
       // Whisper is behind: this piece is skipped, so the caption stays close to the speech
       console.log("[voice] skipped a piece, Whisper is busy");
@@ -108,11 +137,14 @@ window.PADA_VOICE = (function () {
     const wav = toWav(pcm, RATE);
     const language = lang;
     pending++;
+    onStatus("Recognising…");
     queue = queue
       .then(() => window.padaDesktop.transcribe(wav, language))
-      .then((text) => {
-        console.log("[voice] Whisper: " + (text || "(no speech)"));
+      .then((raw) => {
+        const text = cleanSpeech(raw);
+        console.log("[voice] Whisper: " + (raw || "(no speech)") + (text === raw ? "" : "  -> kept: " + (text || "nothing")));
         if (text && onText) onText(text);
+        else if (pending <= 1) onStatus("Listening…");
       })
       .catch((err) => {
         if (onError) onError(String((err && err.message) || err));
@@ -122,7 +154,7 @@ window.PADA_VOICE = (function () {
       });
   }
 
-  async function start(sources, chosenLang, textCallback, errorCallback) {
+  async function start(sources, chosenLang, textCallback, errorCallback, statusCallback) {
     if (running) return;
     if (!(window.padaDesktop && window.padaDesktop.transcribe)) {
       errorCallback("Voice to Text works in the PADA desktop app.");
@@ -132,6 +164,7 @@ window.PADA_VOICE = (function () {
     lang = chosenLang;
     onText = textCallback;
     onError = errorCallback;
+    onStatus = statusCallback || (() => {});
     queue = Promise.resolve();
     pending = 0;
     pieces = [];
