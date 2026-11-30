@@ -3212,7 +3212,8 @@
       if (label) {
         const item = label.parentElement;
         const wasOpen = item.classList.contains("open");
-        drop.querySelectorAll(".tm-item.open").forEach((x) => x.classList.remove("open"));
+        // close only the siblings at this level, so a parent list (for example Clip Art) stays open
+        item.parentElement.querySelectorAll(":scope > .tm-item.open").forEach((x) => x.classList.remove("open"));
         if (!wasOpen) item.classList.add("open");
         return;
       }
