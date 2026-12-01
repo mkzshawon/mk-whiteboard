@@ -532,7 +532,19 @@ ipcMain.on("pada:window", (_event, action) => {
 
 // ---------- Voice to Text (offline): whisper.cpp runs on one WAV file at a time ----------
 const whisperExe = path.join(__dirname, "whisper", "whisper-cli.exe");
-const whisperModel = path.join(__dirname, "models", "ggml-small.bin");
+// English uses the small model (fast). Bangla uses the medium model (much better for Bangla).
+// If a model file is missing, the other one is used.
+function modelFor(lang) {
+  const base = path.join(__dirname, "models", "ggml-base.en.bin");
+  const small = path.join(__dirname, "models", "ggml-small.bin");
+  const medium = path.join(__dirname, "models", "ggml-medium.bin");
+  if (lang === "en") {
+    // English: the fastest model that exists (base.en, then small, then medium)
+    if (fs.existsSync(base)) return base;
+    return fs.existsSync(small) ? small : medium;
+  }
+  return fs.existsSync(medium) ? medium : small;
+}
 
 // Bangla speech: a sentence written in Bangla script tells Whisper to write Bangla letters, not Latin spelling
 function promptFor(lang) {
@@ -541,25 +553,42 @@ function promptFor(lang) {
 }
 
 ipcMain.handle("pada:transcribe", async (_event, wavData, lang) => {
+  const whisperModel = modelFor(lang);
   if (!fs.existsSync(whisperExe) || !fs.existsSync(whisperModel)) {
     throw new Error("Whisper program or model not found: pada-desktop\\whisper and pada-desktop\\models");
   }
   const tmpWav = path.join(app.getPath("temp"), "pada-voice-" + Date.now() + ".wav");
   fs.writeFileSync(tmpWav, Buffer.from(wavData));
+  const base = tmpWav.replace(/\.wav$/, "");
+  const jsonFile = base + ".json";
+  const startedAt = Date.now();
   try {
-    const out = await new Promise((resolve, reject) => {
-      // lang: "bn", "en" or "auto" (Bangla + English); no timestamps, no progress text
+    // The result is written as JSON (-oj) to a file, and read as UTF-8 here
+    await new Promise((resolve, reject) => {
       execFile(
         whisperExe,
-        // greedy decoding and all CPU threads: faster. The sound filter is done in voice.js (a strict no-speech
-        // threshold removed Bangla speech, because Bangla is less certain for the small model)
-        ["-m", whisperModel, "-f", tmpWav, "-l", lang, "-nt", "-np", "-bs", "1", "-bo", "1", "-t", String(Math.max(2, os.cpus().length)), ...promptFor(lang)],
+        ["-m", whisperModel, "-f", tmpWav, "-l", lang, "-nt", "-np", "-oj", "-of", base,
+          "-bs", "1", "-bo", "1", "-t", String(Math.max(2, os.cpus().length)), ...promptFor(lang)],
         { windowsHide: true, timeout: 120000, maxBuffer: 8 * 1024 * 1024 },
-        (err, stdout) => (err ? reject(err) : resolve(stdout))
+        (err) => (err ? reject(err) : resolve())
       );
     });
-    return out.replace(/\s+/g, " ").trim();
+    console.log("[whisper] took " + (Date.now() - startedAt) + " ms (" + lang + ", " + require("path").basename(whisperModel) + ")");
+    if (!fs.existsSync(jsonFile)) return "";
+    const raw = fs.readFileSync(jsonFile, "utf8");
+    // diagnostic (terminal): file size, the start of the JSON, and the character codes of the text
+    let text = "";
+    try {
+      const data = JSON.parse(raw);
+      text = (data.transcription || []).map((s) => s.text || "").join(" ");
+    } catch (err) {
+      console.log("[whisper] JSON could not be read: " + err.message);
+    }
+    console.log("[whisper] json bytes:", Buffer.byteLength(raw, "utf8"), "start:", JSON.stringify(raw.slice(0, 160)));
+    console.log("[whisper] text codes:", [...text.slice(0, 24)].map((c) => c.codePointAt(0).toString(16)).join(" "));
+    return text.replace(/\s+/g, " ").trim();
   } finally {
+    fs.unlink(jsonFile, () => {});
     fs.unlink(tmpWav, () => {});
   }
 });
