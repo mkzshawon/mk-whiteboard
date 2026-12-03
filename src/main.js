@@ -1994,8 +1994,12 @@
         if (!s.doc) {
           // a picture: a yellow background shadow, the same size as the page shadow (8 px on the board)
           const off = 8 / board().camera.zoom;
+          // the yellow shadow is softened (blur 2 px, about 20% of the shadow offset)
+          ctx.save();
+          ctx.filter = "blur(2px)";
           ctx.fillStyle = "#ffd600";
           ctx.fillRect(b.x1 + off, b.y1 + off, b.x2 - b.x1, b.y2 - b.y1);
+          ctx.restore();
         }
         ctx.drawImage(img, b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1);
         if (s.doc) {
@@ -4459,8 +4463,12 @@
     const x1 = Math.min(...pages.map((s) => s.x0)), y1 = Math.min(...pages.map((s) => s.y0));
     const x2 = Math.max(...pages.map((s) => s.x1)), y2 = Math.max(...pages.map((s) => s.y1));
     const off = 8 / z;
+    // the shadow is softened (blur 2 px, about 20% of the shadow offset)
+    ctx.save();
+    ctx.filter = "blur(2px)";
     ctx.fillStyle = shadow;
     ctx.fillRect(x1 + off, y1 + off, x2 - x1, y2 - y1);
+    ctx.restore();
   }
 
 
