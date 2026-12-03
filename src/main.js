@@ -3818,8 +3818,8 @@
     const colors = palette[t.kind] || palette.image;
     if (t.kind === "image") {
       // image: a light black border and a yellow shadow with the same size as the PDF / Word shadow
-      el.style.border = "1px solid rgba(0, 0, 0, 0.22)";
-      el.style.boxShadow = "6px 6px 14px rgba(255, 214, 0, 0.55)"; // the same size as the PDF / Word bar shadow
+      el.style.border = "1px solid #000000";
+      el.style.boxShadow = "6px 6px 14px #ffd600"; // yellow background shadow, the same size as the PDF / Word bar shadow
     } else {
       el.style.border = "";
       el.style.boxShadow = "6px 6px 14px " + colors.shade;
