@@ -3711,6 +3711,148 @@
     drawCaption();
   }
 
+  /* ---------- Zoom slider for PDF, Word and image pages (50% - 200%) ---------- */
+
+  const zoomBase = new Map();   // target key -> width at 100%
+  const zoomLevel = new Map();  // target key -> current zoom (1 = 100%)
+  let zoomEl = null;
+  let zoomAnim = null;
+  let zoomDragging = false;
+  let zoomSnap = null;
+  let zoomHideTimer = null;
+  let lastPX = -1;
+  let lastPY = -1;
+
+  // The document or image that the slider changes: the first selected page or picture
+  function zoomTarget() {
+    if (!selected.size) return null;
+    const s = shapesOf().find((x) => selected.has(x.id));
+    if (!s) return null;
+    if (s.doc) return { key: "d:" + s.doc, docId: s.doc, kind: s.dk || "pdf" };
+    if (s.type === "image") return { key: "s:" + s.id, shapeId: s.id, kind: "image" };
+    return null;
+  }
+
+  function zoomWidthOf(t) {
+    if (t.docId) {
+      const pages = docPages(t.docId);
+      return pages.length ? pages[0].x1 - pages[0].x0 : 0;
+    }
+    const s = shapesOf().find((x) => x.id === t.shapeId);
+    return s ? s.x1 - s.x0 : 0;
+  }
+
+  // Changes the size of the document's pages (or the picture) to the zoom z
+  function applyZoom(t, z) {
+    if (!zoomBase.has(t.key)) zoomBase.set(t.key, zoomWidthOf(t) / (zoomLevel.get(t.key) || 1));
+    const width = zoomBase.get(t.key) * z;
+    if (t.docId) {
+      layoutDoc(t.docId, width);
+    } else {
+      const s = shapesOf().find((x) => x.id === t.shapeId);
+      if (s) {
+        const ratio = (s.y1 - s.y0) / (s.x1 - s.x0);
+        s.x1 = s.x0 + width;
+        s.y1 = s.y0 + width * ratio;
+      }
+    }
+    zoomLevel.set(t.key, z);
+    render();
+  }
+
+  // Smooth zoom: the size moves step by step towards the value of the slider
+  function zoomSmoothTo(t, target) {
+    cancelAnimationFrame(zoomAnim);
+    const step = () => {
+      const cur = zoomLevel.get(t.key) || 1;
+      const next = Math.abs(target - cur) < 0.003 ? target : cur + (target - cur) * 0.35;
+      applyZoom(t, next);
+      if (next !== target) zoomAnim = requestAnimationFrame(step);
+    };
+    step();
+  }
+
+  function zoomBarElement() {
+    if (zoomEl) return zoomEl;
+    zoomEl = document.createElement("div");
+    zoomEl.id = "zoom-bar";
+    zoomEl.innerHTML =
+      '<span class="zb-kind"></span><input class="zb-range" type="range" min="50" max="200" step="1" />' +
+      '<span class="zb-pct"></span>';
+    document.body.appendChild(zoomEl);
+    const range = zoomEl.querySelector(".zb-range");
+    range.addEventListener("pointerdown", () => {
+      zoomDragging = true;
+      zoomSnap = snapshot();
+    });
+    range.addEventListener("input", () => {
+      const t = zoomTarget();
+      if (t) zoomSmoothTo(t, Number(range.value) / 100);
+      updateZoomVisibility();
+    });
+    range.addEventListener("change", () => {
+      zoomDragging = false;
+      if (zoomSnap) {
+        commit(zoomSnap);
+        zoomSnap = null;
+      }
+    });
+    return zoomEl;
+  }
+
+  function updateZoomVisibility() {
+    const t = zoomTarget();
+    if (!t) {
+      if (zoomEl) zoomEl.classList.remove("on");
+      return;
+    }
+    const el = zoomBarElement();
+    const kindName = t.kind === "pdf" ? "PDF" : t.kind === "word" ? "Word" : "Image";
+    const z = zoomLevel.get(t.key) || 1;
+    // the shadow and the accent follow the file type: PDF blue, Word green, image yellow
+    const palette = {
+      pdf: { accent: "#1f5fd6", shade: "rgba(31,95,214,0.40)" },
+      word: { accent: "#1a8f3c", shade: "rgba(26,143,60,0.40)" },
+      image: { accent: "#d4a300", shade: "rgba(230,180,0,0.45)" },
+    };
+    const colors = palette[t.kind] || palette.image;
+    if (t.kind === "image") {
+      // image: a light black border and a yellow shadow with the same size as the PDF / Word shadow
+      el.style.border = "1px solid rgba(0, 0, 0, 0.22)";
+      el.style.boxShadow = "6px 6px 14px rgba(255, 214, 0, 0.55)"; // the same size as the PDF / Word bar shadow
+    } else {
+      el.style.border = "";
+      el.style.boxShadow = "6px 6px 14px " + colors.shade;
+    }
+    el.querySelector(".zb-kind").style.color = colors.accent;
+    el.querySelector(".zb-range").style.accentColor = colors.accent;
+    el.querySelector(".zb-kind").textContent = kindName;
+    el.querySelector(".zb-pct").textContent = Math.round(z * 100) + "%";
+    const range = el.querySelector(".zb-range");
+    if (!zoomDragging) range.value = String(Math.round(z * 100));
+    // small window: the bar moves to the top; otherwise it sits at the bottom right
+    const small = window.innerHeight < 520 || window.innerWidth < 760;
+    el.style.top = small ? "60px" : "auto";
+    el.style.bottom = small ? "auto" : "18px";
+    // shown while the mouse is at the right or the bottom of the canvas (or the slider is used)
+    const near = zoomDragging || lastPX > window.innerWidth - 240 || lastPY > window.innerHeight - 240;
+    clearTimeout(zoomHideTimer);
+    if (near) {
+      el.classList.add("on");
+    } else {
+      zoomHideTimer = setTimeout(() => el.classList.remove("on"), 400); // auto-hide
+    }
+  }
+
+  document.addEventListener("pointermove", (e) => {
+    lastPX = e.clientX;
+    lastPY = e.clientY;
+    updateZoomVisibility();
+  });
+  document.addEventListener("pointerup", () => {
+    if (!zoomDragging) updateZoomVisibility();
+  });
+
   /* ---------- Toolbar visibility & eraser menu ---------- */
 
   let eraserMenuEl = null;
