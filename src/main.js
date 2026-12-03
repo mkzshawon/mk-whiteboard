@@ -1991,9 +1991,20 @@
       const img = imageFor(src);
       if (img.complete && img.naturalWidth) {
         if (s.doc && s.pg === 0) drawDocShadow(s.doc, docColors(s.dk).shadow);
+        if (!s.doc) {
+          // a picture: a yellow background shadow, the same size as the page shadow (8 px on the board)
+          const off = 8 / board().camera.zoom;
+          ctx.fillStyle = "#ffd600";
+          ctx.fillRect(b.x1 + off, b.y1 + off, b.x2 - b.x1, b.y2 - b.y1);
+        }
         ctx.drawImage(img, b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1);
         if (s.doc) {
           ctx.strokeStyle = docColors(s.dk).border;
+          ctx.lineWidth = 1 / board().camera.zoom;
+          ctx.strokeRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1);
+        } else {
+          // a picture: a black border
+          ctx.strokeStyle = "#000000";
           ctx.lineWidth = 1 / board().camera.zoom;
           ctx.strokeRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1);
         }
