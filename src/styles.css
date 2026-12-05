@@ -2821,3 +2821,19 @@ body {
 #tool-tip.on {
   opacity: 1;
 }
+
+/* Line section of the Style Panel: every option is black on white; the chosen one of each series is
+   white on black (Solid / Dashed / Dotted, Sharp / Round / Elbow, None / End / Start / Both) */
+#style .tx[data-dash],
+#style .tx[data-head],
+#style .tx[data-atype] {
+  background: #ffffff;
+  color: #000000;
+}
+
+#style .tx[data-dash].on,
+#style .tx[data-head].on,
+#style .tx[data-atype].on {
+  background: #000000;
+  color: #ffffff;
+}
