@@ -448,20 +448,20 @@ body.sp-hidden #style {
   height: 100%;
 }
 
-/* Hexagon shape: a square picture cut to a hexagon */
-#cam-box.hexagon {
+/* Octagon shape: a square picture cut to a regular octagon (all eight sides equal) */
+#cam-box.octagon {
   width: 220px;
   height: 220px;
   border-radius: 0;
-  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  clip-path: polygon(29.29% 0, 70.71% 0, 100% 29.29%, 100% 70.71%, 70.71% 100%, 29.29% 100%, 0 70.71%, 0 29.29%);
 }
 
-#cam-box.hexagon video {
+#cam-box.octagon video {
   aspect-ratio: auto;
   height: 100%;
 }
 
-#cam-box.hexagon .cb-title {
+#cam-box.octagon .cb-title {
   display: none;
 }
 
@@ -2746,4 +2746,78 @@ body {
   text-align: center;
   white-space: pre;
   text-shadow: 0 0 3px #000, 0 0 6px #000, 1px 1px 2px #000, -1px -1px 2px #000, 1px -1px 2px #000, -1px 1px 2px #000;
+}
+
+/* Zoom slider for PDF, Word and image pages: matches the canvas colours, with the document's shadow */
+#zoom-bar {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  background: var(--chrome);
+  color: var(--ink);
+  border-radius: 10px;
+  box-shadow: 6px 6px 14px rgba(0, 0, 0, 0.18);
+  font-size: 12px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+
+#zoom-bar.on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+#zoom-bar .zb-kind {
+  min-width: 42px;
+  font-weight: 700;
+  color: #5f4bd8;
+}
+
+#zoom-bar .zb-pct {
+  min-width: 44px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#zoom-bar .zb-range {
+  width: 170px;
+  accent-color: #5f4bd8;
+  cursor: pointer;
+}
+
+/* Tool tip: the name and the shortcut of a Toolbar tool */
+#tool-tip {
+  position: fixed;
+  z-index: 50;
+  transform: translate(-50%, -100%);
+  padding: 5px 10px;
+  background: #1d1b2e;
+  color: #ffffff;
+  font-size: 12px;
+  border-radius: 6px;
+  white-space: nowrap;
+  box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+#tool-tip.side {
+  transform: translateY(-50%);
+}
+
+#tool-tip.side.flip {
+  transform: translate(-100%, -50%);
+}
+
+#tool-tip.on {
+  opacity: 1;
 }

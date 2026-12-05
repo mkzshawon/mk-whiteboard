@@ -1066,7 +1066,7 @@
       });
       grip.addEventListener("pointermove", (e) => {
         if (!resizeCam) return;
-        const square = box.classList.contains("round") || box.classList.contains("hexagon");
+        const square = box.classList.contains("round") || box.classList.contains("octagon");
         const maxH = window.innerHeight - resizeCam.top;
         const maxW = Math.min(window.innerWidth - resizeCam.left, square ? maxH : (maxH * 16) / 9);
         const w = Math.min(maxW, Math.max(120, resizeCam.w + (e.clientX - resizeCam.x)));
@@ -1081,7 +1081,7 @@
     }
     placeCamResize();
     box.classList.toggle("round", camShape === "round");
-    box.classList.toggle("hexagon", camShape === "hexagon");
+    box.classList.toggle("octagon", camShape === "octagon");
     const video = box.querySelector("video");
     if (video.srcObject !== stream) video.srcObject = stream;
     box.querySelector(".cb-title").textContent = camVirt ? "Virtual camera (PADA)" : "Camera";
@@ -1089,7 +1089,7 @@
   }
 
   async function runCamAction(action) {
-    if (action === "rect" || action === "round" || action === "hexagon") {
+    if (action === "rect" || action === "round" || action === "octagon") {
       camShape = action;
       action = "show";
       const box = document.getElementById("cam-box");
@@ -3154,7 +3154,7 @@
 
     const menus = document.createElement("div");
     menus.className = "rb-menus";
-    for (const name of ["File", "Edit", "Insert", "Help"]) {
+    for (const name of ["File", "Edit", "Insert", "Tools", "Help"]) {
       const b = document.createElement("button");
       b.className = "rb-menu-btn";
       b.dataset.rb = name;
@@ -3209,6 +3209,18 @@
         item("Grid",
           btn("grid", "Corner dots", ' data-grid="corner"') + btn("grid", "Dots grid", ' data-grid="dots"') +
           btn("grid", "Line grid", ' data-grid="lines"') + btn("grid", "No grid", ' data-grid="none"'))
+      );
+    }
+    if (name === "Tools") {
+      // Camera, Screen Shot, Calculator and Magnifier moved here from the Toolbar
+      const camItems =
+        btn("cam", "Rectangle", ' data-cam="rect"') + btn("cam", "Circular", ' data-cam="round"') +
+        btn("cam", "Octagon", ' data-cam="octagon"') + "<hr />" + btn("cam", "Camera Off", ' data-cam="off"');
+      const shotItems = btn("shot", "As Image", ' data-shot-type="image"') + btn("shot", "As Plain Text", ' data-shot-type="text"');
+      const calcItems = btn("calc", "Standard", ' data-calc="standard"') + btn("calc", "Scientific", ' data-calc="scientific"');
+      return (
+        item("Camera", camItems) + item("Screen Shot", shotItems) + item("Calculator", calcItems) +
+        btn("mag", "Magnifier (B)")
       );
     }
     if (name === "Help") return btn("help", "Open Help");
@@ -3287,6 +3299,12 @@
     else if (act === "grid") setBoardGrid(i, b.dataset.grid);
     else if (act === "insert-table") openTableDialog();
     else if (act === "help") openHelp();
+    else if (act === "cam") runCamAction(b.dataset.cam);
+    else if (act === "shot") startShot(b.dataset.shotType);
+    else if (act === "calc") openCalculator(b.dataset.calc);
+    else if (act === "mag") {
+      if (!magnifySelection()) setTool("magnifier");
+    }
     else if (act === "v-lang") voiceOpts.lang = b.dataset.lang;
     else if (act === "v-src") voiceOpts[b.dataset.src] = !voiceOpts[b.dataset.src];
     else if (act === "v-mic") {
@@ -3620,6 +3638,55 @@
       showGroup(catIndex);
     });
   }
+
+  /* ---------- Tool tip: name and shortcut of a Toolbar tool, shown for 2 seconds ---------- */
+
+  let tipEl = null;
+  let tipTimer = null;
+
+  function showToolTip(btn) {
+    const title = btn.getAttribute("title");
+    if (title) {
+      // the browser's own tooltip is replaced by this one
+      btn.dataset.tip = title;
+      btn.removeAttribute("title");
+    }
+    const text = btn.dataset.tip || btn.getAttribute("aria-label");
+    if (!text) return;
+    if (!tipEl) {
+      tipEl = document.createElement("div");
+      tipEl.id = "tool-tip";
+      document.body.appendChild(tipEl);
+    }
+    tipEl.textContent = text;
+    const r = btn.getBoundingClientRect();
+    if (toolbarEl.dataset.dock === "t" || toolbarEl.dataset.dock === "b") {
+      // a column Toolbar: the tip stands beside the button
+      const onRight = r.left >= window.innerWidth / 2;
+      tipEl.classList.add("side");
+      tipEl.classList.toggle("flip", onRight);
+      tipEl.style.left = (onRight ? r.left - 10 : r.right + 10) + "px";
+      tipEl.style.top = r.top + r.height / 2 + "px";
+    } else {
+      tipEl.classList.remove("side", "flip");
+      tipEl.style.left = r.left + r.width / 2 + "px";
+      tipEl.style.top = r.top - 10 + "px";
+    }
+    tipEl.classList.add("on");
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(hideToolTip, 2000); // auto-hide after 2 seconds
+  }
+
+  function hideToolTip() {
+    clearTimeout(tipTimer);
+    if (tipEl) tipEl.classList.remove("on");
+  }
+
+  toolbarEl.addEventListener("pointerover", (e) => {
+    const b = e.target.closest(".tool");
+    if (b) showToolTip(b);
+  });
+  toolbarEl.addEventListener("pointerdown", hideToolTip);
 
   /* ---------- Voice to Text (Microphone / Speaker, Bangla / English) ---------- */
 
@@ -4052,7 +4119,7 @@
     const camKbd = document.createElement("kbd");
     camKbd.textContent = "Q";
     camBtn.appendChild(camKbd);
-    toolbarEl.appendChild(camBtn);
+    // Camera is in Tools (Ribbon), not in the Toolbar
 
     camMenuEl = document.createElement("div");
     camMenuEl.id = "camera-menu";
@@ -4061,7 +4128,7 @@
       '<div class="tm-sub">' +
       '<button data-cam="rect">Rectangle</button>' +
       '<button data-cam="round">Circular</button>' +
-      '<button data-cam="hexagon">Hexagon</button>' +
+      '<button data-cam="octagon">Octagon</button>' +
       '<hr />' +
       '<button data-cam="off">Camera Off</button>' +
       '</div></div>' +
@@ -4101,7 +4168,7 @@
     const calcKbd = document.createElement("kbd");
     calcKbd.textContent = "C";
     calcBtn.appendChild(calcKbd);
-    toolbarEl.appendChild(calcBtn);
+    // Calculator is in Tools (Ribbon), not in the Toolbar
 
     // Magnifier (B): select an area of the board to see it enlarged in its own window
     const magBtn = document.createElement("button");
@@ -4119,7 +4186,7 @@
     magBtn.addEventListener("click", () => {
       if (!magnifySelection()) setTool("magnifier");
     });
-    toolbarEl.appendChild(magBtn);
+    // Magnifier is in Tools (Ribbon), not in the Toolbar
 
     calcMenuEl = document.createElement("div");
     calcMenuEl.id = "calc-menu";
