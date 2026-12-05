@@ -172,6 +172,14 @@
     group("width").hidden = textOnly;
     group("font").hidden = !hasText;
     group("word").hidden = !hasText;
+    const lineSel = sel.length ? sel.some((s) => s.type === "line" || s.type === "arrow") : tool === "line" || tool === "arrow";
+    const arrowSel = sel.length ? sel.some((s) => s.type === "arrow") : tool === "arrow";
+    group("line").hidden = !lineSel;
+    group("head").hidden = !arrowSel;
+    group("atype").hidden = !arrowSel;
+    styleEl.querySelectorAll("[data-dash]").forEach((b) => b.classList.toggle("on", b.dataset.dash === (cur.dash || "solid")));
+    styleEl.querySelectorAll("[data-head]").forEach((b) => b.classList.toggle("on", b.dataset.head === (cur.head || "end")));
+    styleEl.querySelectorAll("[data-atype]").forEach((b) => b.classList.toggle("on", b.dataset.atype === (cur.arrowType || "sharp")));
     styleEl.querySelector('[data-role="line-label"]').textContent = textOnly ? "Color" : "Line";
     styleEl.querySelector('select[data-kind="fontSize"]').value = String(cur.fontSize ?? TEXT_SIZE);
     styleEl.querySelector('select[data-kind="family"]').value = cur.family || "virgil";
@@ -243,6 +251,19 @@
       <div class="grp" data-group="font"><span class="lbl">Font size</span>
         <select class="fsel" data-kind="fontSize" aria-label="Font size">${FONT_SIZES.map((n) => `<option value="${n}">${n}</option>`).join("")}</select>
         <select class="fsel" data-kind="family" aria-label="Font family">${Object.entries(FAMILIES).map(([k, f]) => `<option value="${k}">${f.label}</option>`).join("")}</select></div>
+      <div class="grp" data-group="line"><span class="lbl">Style</span>
+        <button class="tx" data-dash="solid" aria-label="Solid">Solid</button>
+        <button class="tx" data-dash="dashed" aria-label="Dashed">Dashed</button>
+        <button class="tx" data-dash="dotted" aria-label="Dotted">Dotted</button></div>
+      <div class="grp" data-group="head"><span class="lbl">Heads</span>
+        <button class="tx" data-head="none" aria-label="No heads">None</button>
+        <button class="tx" data-head="end" aria-label="Head at the end">End</button>
+        <button class="tx" data-head="start" aria-label="Head at the start">Start</button>
+        <button class="tx" data-head="both" aria-label="Heads at both ends">Both</button></div>
+      <div class="grp" data-group="atype"><span class="lbl">Arrow</span>
+        <button class="tx" data-atype="sharp" aria-label="Sharp">Sharp</button>
+        <button class="tx" data-atype="round" aria-label="Round">Round</button>
+        <button class="tx" data-atype="elbow" aria-label="Elbow">Elbow</button></div>
       <div class="grp"><span class="lbl">Layer</span>
         <button class="tx" data-layer="up" aria-label="Bring forward">&#8593; Up</button>
         <button class="tx" data-layer="down" aria-label="Send backward">&#8595; Down</button></div>`;
@@ -256,6 +277,9 @@
       else if (d.width !== undefined) applyStyle({ width: Number(d.width) });
       else if (d.layer !== undefined) moveLayer(d.layer);
       else if (d.wordBg !== undefined) applyWordFormat({ bg: d.wordBg === "none" ? null : d.wordBg });
+      else if (d.dash !== undefined) applyStyle({ dash: d.dash });
+      else if (d.head !== undefined) applyStyle({ head: d.head });
+      else if (d.atype !== undefined) applyStyle({ arrowType: d.atype });
     });
     styleEl.addEventListener("input", onStyleInput);
     styleEl.addEventListener("change", onStyleChange);
@@ -1936,6 +1960,49 @@
     ctx.restore();
   }
 
+  // Dash pattern of a line or an arrow: solid, dashed or dotted
+  function dashPattern(s) {
+    const w = s.width || 2;
+    if (s.dash === "dashed") return [w * 4, w * 3];
+    if (s.dash === "dotted") return [0.01, w * 2.5];
+    return [];
+  }
+
+  // One arrow head at (x, y); ang is the direction of travel towards that point
+  function arrowHead(x, y, ang, size) {
+    ctx.moveTo(x - size * Math.cos(ang - 0.45), y - size * Math.sin(ang - 0.45));
+    ctx.lineTo(x, y);
+    ctx.lineTo(x - size * Math.cos(ang + 0.45), y - size * Math.sin(ang + 0.45));
+  }
+
+  // The path of an arrow: sharp (straight), round (curved) or elbow (right angle), and its heads
+  function arrowPath(s) {
+    const x0 = s.x0, y0 = s.y0, x1 = s.x1, y1 = s.y1;
+    const size = 14;
+    let startDir;
+    let endDir;
+    ctx.moveTo(x0, y0);
+    if (s.arrowType === "round") {
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      const dx = x1 - x0, dy = y1 - y0;
+      const cx = mx - dy * 0.25, cy = my + dx * 0.25; // control point to one side of the middle
+      ctx.quadraticCurveTo(cx, cy, x1, y1);
+      startDir = Math.atan2(cy - y0, cx - x0);
+      endDir = Math.atan2(y1 - cy, x1 - cx);
+    } else if (s.arrowType === "elbow") {
+      ctx.lineTo(x1, y0); // across first, then down or up
+      ctx.lineTo(x1, y1);
+      startDir = Math.atan2(0, x1 - x0);
+      endDir = Math.atan2(y1 - y0, 0);
+    } else {
+      ctx.lineTo(x1, y1);
+      startDir = endDir = Math.atan2(y1 - y0, x1 - x0);
+    }
+    const head = s.head || "end";
+    if (head === "end" || head === "both") arrowHead(x1, y1, endDir, size);
+    if (head === "start" || head === "both") arrowHead(x0, y0, startDir + Math.PI, size);
+  }
+
   function drawShape(s) {
     if (s.cover) {
       // a cover hides what is under it; while it moves, only the part still covering is drawn
@@ -2026,6 +2093,10 @@
     }
     ctx.strokeStyle = s.stroke || PALETTE[0];
     ctx.lineWidth = s.width || 2;
+    // stroke style (solid, dashed, dotted) applies to lines and arrows
+    const isLine = s.type === "line" || s.type === "arrow";
+    ctx.setLineDash(isLine ? dashPattern(s) : []);
+    ctx.lineCap = isLine && s.dash === "dotted" ? "round" : "butt";
     const x = Math.min(s.x0, s.x1);
     const y = Math.min(s.y0, s.y1);
     const w = Math.abs(s.x1 - s.x0);
@@ -2056,16 +2127,9 @@
         ctx.moveTo(s.x0, s.y0);
         ctx.lineTo(s.x1, s.y1);
         break;
-      case "arrow": {
-        const ang = Math.atan2(s.y1 - s.y0, s.x1 - s.x0);
-        const head = 14;
-        ctx.moveTo(s.x0, s.y0);
-        ctx.lineTo(s.x1, s.y1);
-        ctx.moveTo(s.x1 - head * Math.cos(ang - 0.45), s.y1 - head * Math.sin(ang - 0.45));
-        ctx.lineTo(s.x1, s.y1);
-        ctx.lineTo(s.x1 - head * Math.cos(ang + 0.45), s.y1 - head * Math.sin(ang + 0.45));
+      case "arrow":
+        arrowPath(s);
         break;
-      }
       case "polyline":
         s.points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
         if (s.closed) ctx.closePath();
