@@ -176,7 +176,7 @@
     const arrowSel = sel.length ? sel.some((s) => s.type === "arrow") : tool === "arrow";
     group("line").hidden = !lineSel;
     group("head").hidden = !arrowSel;
-    group("atype").hidden = !arrowSel;
+    group("atype").hidden = !lineSel;
     styleEl.querySelectorAll("[data-dash]").forEach((b) => b.classList.toggle("on", b.dataset.dash === (cur.dash || "solid")));
     styleEl.querySelectorAll("[data-head]").forEach((b) => b.classList.toggle("on", b.dataset.head === (cur.head || "end")));
     styleEl.querySelectorAll("[data-atype]").forEach((b) => b.classList.toggle("on", b.dataset.atype === (cur.arrowType || "sharp")));
@@ -279,7 +279,7 @@
       else if (d.wordBg !== undefined) applyWordFormat({ bg: d.wordBg === "none" ? null : d.wordBg });
       else if (d.dash !== undefined) applyStyle({ dash: d.dash });
       else if (d.head !== undefined) applyStyle({ head: d.head });
-      else if (d.atype !== undefined) applyStyle({ arrowType: d.atype });
+      else if (d.atype !== undefined) setArrowType(d.atype);
     });
     styleEl.addEventListener("input", onStyleInput);
     styleEl.addEventListener("change", onStyleChange);
@@ -327,7 +327,7 @@
   function hitShape(s, p0, m) {
     const p = s.angle ? rotatePt(p0, centerOf(s), -s.angle) : p0;
     if (s.type === "line" || s.type === "arrow") {
-      return distToSegment(p, { x: s.x0, y: s.y0 }, { x: s.x1, y: s.y1 }) <= m;
+      return linkDist(p, s) <= m;
     }
     if (s.type === "polyline") {
       const pts = s.closed ? [...s.points, s.points[0]] : s.points;
@@ -411,6 +411,8 @@
       out.y0 = a.y;
       out.x1 = b.x;
       out.y1 = b.y;
+      if (src.pts) out.pts = src.pts.map((q) => { const r = f(q.x, q.y); return { x: r.x, y: r.y }; });
+      if (src.ctrl) { const r = f(src.ctrl.x, src.ctrl.y); out.ctrl = { x: r.x, y: r.y }; }
     }
     return out;
   }
@@ -698,6 +700,116 @@
     ctx.fillRect(x, y, w, h);
     ctx.strokeRect(x, y, w, h);
     ctx.restore();
+  }
+
+  /* ---------- Elbow and round lines: bend handles ---------- */
+
+  // The points of an elbow line: start, corners and end (made from the ends when there are none yet)
+  function elbowPts(s) {
+    return s.pts || [{ x: s.x0, y: s.y0 }, { x: s.x1, y: s.y0 }, { x: s.x1, y: s.y1 }];
+  }
+
+  // Every segment stays straight across or down: a corner is added where two points are not on one line
+  function orthoFix(pts) {
+    const out = [];
+    for (const q of pts) {
+      const last = out[out.length - 1];
+      if (last && Math.hypot(last.x - q.x, last.y - q.y) < 0.01) continue;
+      if (last && Math.abs(last.x - q.x) > 0.01 && Math.abs(last.y - q.y) > 0.01) out.push({ x: q.x, y: last.y });
+      out.push({ x: q.x, y: q.y });
+    }
+    return out;
+  }
+
+  // After an end is moved, the elbow points follow the new ends
+  function syncElbow(s) {
+    if (!s.pts) return;
+    const P = s.pts.slice();
+    P[0] = { x: s.x0, y: s.y0 };
+    P[P.length - 1] = { x: s.x1, y: s.y1 };
+    s.pts = orthoFix(P);
+  }
+
+  // Distance from a point to a line, an elbow or a round (curved) line
+  function linkDist(p, s) {
+    if (s.arrowType === "elbow") {
+      const P = elbowPts(s);
+      let d = Infinity;
+      for (let i = 0; i < P.length - 1; i++) d = Math.min(d, distToSegment(p, P[i], P[i + 1]));
+      return d;
+    }
+    if (s.arrowType === "round") {
+      const c = s.ctrl || { x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2 };
+      let d = Infinity;
+      let prev = { x: s.x0, y: s.y0 };
+      for (let k = 1; k <= 24; k++) {
+        const t = k / 24;
+        const u = 1 - t;
+        const q = { x: u * u * s.x0 + 2 * u * t * c.x + t * t * s.x1, y: u * u * s.y0 + 2 * u * t * c.y + t * t * s.y1 };
+        d = Math.min(d, distToSegment(p, prev, q));
+        prev = q;
+      }
+      return d;
+    }
+    return distToSegment(p, { x: s.x0, y: s.y0 }, { x: s.x1, y: s.y1 });
+  }
+
+  // The round handle (middle of the curve) or one handle per elbow segment (middle of the segment)
+  function bendHandles(s) {
+    if (s.arrowType === "round") {
+      const c = s.ctrl || { x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2 };
+      return [{ kind: "round", x: 0.25 * s.x0 + 0.5 * c.x + 0.25 * s.x1, y: 0.25 * s.y0 + 0.5 * c.y + 0.25 * s.y1 }];
+    }
+    if (s.arrowType === "elbow") {
+      const P = elbowPts(s);
+      const out = [];
+      for (let i = 0; i < P.length - 1; i++) {
+        out.push({ kind: "seg", i, x: (P[i].x + P[i + 1].x) / 2, y: (P[i].y + P[i + 1].y) / 2 });
+      }
+      return out;
+    }
+    return [];
+  }
+
+  // Small circles on the selected round or elbow line (white, with the accent colour)
+  function drawBendHandles(z) {
+    const s = singleLine();
+    if (!s || !s.arrowType || s.arrowType === "sharp") return;
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#5f4bd8";
+    ctx.lineWidth = 1.5 / z;
+    for (const h of bendHandles(s)) {
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, 5 / z, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // The handle under the point, if the selected line has one
+  function bendHandleAt(p) {
+    const s = singleLine();
+    if (!s || !s.arrowType || s.arrowType === "sharp") return null;
+    const tol = 10 / board().camera.zoom;
+    for (const h of bendHandles(s)) if (Math.hypot(p.x - h.x, p.y - h.y) <= tol) return h;
+    return null;
+  }
+
+  // Sets Sharp, Round or Elbow for the selected lines and arrows
+  function setArrowType(kind) {
+    const before = snapshot();
+    for (const s of shapesOf()) {
+      if (!selected.has(s.id) || (s.type !== "line" && s.type !== "arrow")) continue;
+      if (kind === "elbow") s.pts = orthoFix(elbowPts(s));
+      else delete s.pts;
+      if (kind !== "round") delete s.ctrl;
+      s.arrowType = kind;
+    }
+    commit(before);
+    render();
+    renderStyle();
   }
 
   /* ---------- Line endpoints ---------- */
@@ -1975,32 +2087,41 @@
     ctx.lineTo(x - size * Math.cos(ang + 0.45), y - size * Math.sin(ang + 0.45));
   }
 
-  // The path of an arrow: sharp (straight), round (curved) or elbow (right angle), and its heads
-  function arrowPath(s) {
-    const x0 = s.x0, y0 = s.y0, x1 = s.x1, y1 = s.y1;
+  // The path of a line or an arrow: sharp (straight), round (curved) or elbow (right angles), and its heads
+  function linkPath(s, heads) {
     const size = 14;
+    let P0;
+    let P1;
     let startDir;
     let endDir;
-    ctx.moveTo(x0, y0);
-    if (s.arrowType === "round") {
-      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-      const dx = x1 - x0, dy = y1 - y0;
-      const cx = mx - dy * 0.25, cy = my + dx * 0.25; // control point to one side of the middle
-      ctx.quadraticCurveTo(cx, cy, x1, y1);
-      startDir = Math.atan2(cy - y0, cx - x0);
-      endDir = Math.atan2(y1 - cy, x1 - cx);
-    } else if (s.arrowType === "elbow") {
-      ctx.lineTo(x1, y0); // across first, then down or up
-      ctx.lineTo(x1, y1);
-      startDir = Math.atan2(0, x1 - x0);
-      endDir = Math.atan2(y1 - y0, 0);
+    if (s.arrowType === "elbow") {
+      const P = elbowPts(s);
+      ctx.moveTo(P[0].x, P[0].y);
+      for (let i = 1; i < P.length; i++) ctx.lineTo(P[i].x, P[i].y);
+      const n = P.length;
+      P0 = P[0];
+      P1 = P[n - 1];
+      startDir = Math.atan2(P[1].y - P[0].y, P[1].x - P[0].x);
+      endDir = Math.atan2(P[n - 1].y - P[n - 2].y, P[n - 1].x - P[n - 2].x);
+    } else if (s.arrowType === "round") {
+      const c = s.ctrl || { x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2 };
+      P0 = { x: s.x0, y: s.y0 };
+      P1 = { x: s.x1, y: s.y1 };
+      ctx.moveTo(P0.x, P0.y);
+      ctx.quadraticCurveTo(c.x, c.y, P1.x, P1.y);
+      startDir = Math.atan2(c.y - P0.y, c.x - P0.x);
+      endDir = Math.atan2(P1.y - c.y, P1.x - c.x);
     } else {
-      ctx.lineTo(x1, y1);
-      startDir = endDir = Math.atan2(y1 - y0, x1 - x0);
+      P0 = { x: s.x0, y: s.y0 };
+      P1 = { x: s.x1, y: s.y1 };
+      ctx.moveTo(P0.x, P0.y);
+      ctx.lineTo(P1.x, P1.y);
+      startDir = endDir = Math.atan2(P1.y - P0.y, P1.x - P0.x);
     }
-    const head = s.head || "end";
-    if (head === "end" || head === "both") arrowHead(x1, y1, endDir, size);
-    if (head === "start" || head === "both") arrowHead(x0, y0, startDir + Math.PI, size);
+    if (!heads) return;
+    const h = s.head || "end";
+    if (h === "end" || h === "both") arrowHead(P1.x, P1.y, endDir, size);
+    if (h === "start" || h === "both") arrowHead(P0.x, P0.y, startDir + Math.PI, size);
   }
 
   function drawShape(s) {
@@ -2124,11 +2245,10 @@
         ctx.closePath();
         break;
       case "line":
-        ctx.moveTo(s.x0, s.y0);
-        ctx.lineTo(s.x1, s.y1);
+        linkPath(s, false);
         break;
       case "arrow":
-        arrowPath(s);
+        linkPath(s, true);
         break;
       case "polyline":
         s.points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
@@ -2147,6 +2267,7 @@
   }
 
   function drawSelection(z) {
+    drawBendHandles(z);
     const sel = shapesOf().filter((s) => selected.has(s.id));
     if (!sel.length) return;
 
@@ -2386,6 +2507,20 @@
         gesture = { type: "notes-h", id: selectedNote().id, before };
         return;
       }
+      const bh = bendHandleAt(p);
+      if (bh) {
+        const bs = singleLine();
+        gesture = {
+          type: "bend",
+          id: bs.id,
+          kind: bh.kind,
+          seg: bh.i,
+          orig: elbowPts(bs).map((q) => ({ x: q.x, y: q.y })),
+          start: p,
+          before,
+        };
+        return;
+      }
       const ep = endpointAt(p);
       if (ep) {
         gesture = { type: "endpoint", id: singleLine().id, which: ep, before };
@@ -2623,7 +2758,37 @@
       }
       case "endpoint": {
         const s = shapesOf().find((x) => x.id === gesture.id);
-        if (s) moveEndpoint(s, gesture.which, p);
+        if (s) {
+          moveEndpoint(s, gesture.which, p);
+          syncElbow(s);
+        }
+        break;
+      }
+      case "bend": {
+        const s = shapesOf().find((x) => x.id === gesture.id);
+        if (!s) break;
+        if (gesture.kind === "round") {
+          // the handle is the middle of the curve: the control point is set so that the curve passes it
+          const P0 = { x: s.x0, y: s.y0 };
+          const P1 = { x: s.x1, y: s.y1 };
+          s.ctrl = { x: 2 * p.x - (P0.x + P1.x) / 2, y: 2 * p.y - (P0.y + P1.y) / 2 };
+        } else {
+          // the segment moves across its own direction; two new corners make the elbow
+          const P = gesture.orig;
+          const i = gesture.seg;
+          const A = P[i];
+          const B = P[i + 1];
+          const horizontal = Math.abs(A.y - B.y) <= Math.abs(A.x - B.x);
+          let pts;
+          if (horizontal) {
+            const d = p.y - gesture.start.y;
+            pts = [...P.slice(0, i + 1), { x: A.x, y: A.y + d }, { x: B.x, y: B.y + d }, ...P.slice(i + 1)];
+          } else {
+            const d = p.x - gesture.start.x;
+            pts = [...P.slice(0, i + 1), { x: A.x + d, y: A.y }, { x: A.x + d, y: B.y }, ...P.slice(i + 1)];
+          }
+          s.pts = orthoFix(pts);
+        }
         break;
       }
       case "rotate": {
