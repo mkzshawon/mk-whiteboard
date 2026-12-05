@@ -1787,7 +1787,10 @@
       styleEl.style.bottom = "auto";
       styleEl.style.transform = "none";
       styleEl.style.flexDirection = "column";
-      styleEl.style.top = Math.max(8, Math.min(r.top, window.innerHeight - styleEl.offsetHeight - 8)) + "px";
+      // beside the button of the active tool (N, T, R, D, ...), so the panel follows the tool
+      const toolBtn = toolbarEl.querySelector('[data-tool="' + tool + '"]');
+      const anchorTop = toolBtn ? toolBtn.getBoundingClientRect().top : r.top;
+      styleEl.style.top = Math.max(8, Math.min(anchorTop, window.innerHeight - styleEl.offsetHeight - 8)) + "px";
       if (dock === "t") {
         styleEl.style.left = "auto";
         styleEl.style.right = window.innerWidth - r.left + 12 + "px";
@@ -2132,6 +2135,8 @@
   function setTool(id) {
     if (polyDraft) finishPoly(false);
     tool = id;
+    placePanels();
+    if (typeof updateZoomVisibility === "function") updateZoomVisibility();
     styleOpen = id === "select" || SHAPE_TOOLS.has(id);
     styleHidden = false;
     closeToolPopups();
@@ -2863,6 +2868,8 @@
       return;
     }
     if (e.key === "Escape") {
+      if (magEl) closeMagnifier();
+      if (tool !== "select") setTool("select");
       selected.clear();
       render();
       return;
@@ -3728,15 +3735,15 @@
 
   /* ---------- Zoom slider for PDF, Word and image pages (50% - 200%) ---------- */
 
-  const zoomBase = new Map();   // target key -> width at 100%
-  const zoomLevel = new Map();  // target key -> current zoom (1 = 100%)
-  let zoomEl = null;
-  let zoomAnim = null;
-  let zoomDragging = false;
-  let zoomSnap = null;
-  let zoomHideTimer = null;
-  let lastPX = -1;
-  let lastPY = -1;
+  var zoomBase = new Map();   // target key -> width at 100%
+  var zoomLevel = new Map();  // target key -> current zoom (1 = 100%)
+  var zoomEl = null;
+  var zoomAnim = null;
+  var zoomDragging = false;
+  var zoomSnap = null;
+  var zoomHideTimer = null;
+  var lastPX = -1;
+  var lastPY = -1;
 
   // The document or image that the slider changes: the first selected page or picture
   function zoomTarget() {
@@ -3817,7 +3824,7 @@
 
   function updateZoomVisibility() {
     const t = zoomTarget();
-    if (!t) {
+    if (!t || tool !== "select") {
       if (zoomEl) zoomEl.classList.remove("on");
       return;
     }
@@ -6702,6 +6709,14 @@
     renderMagnifier();
   }
 
+  // Removes the magnifier window: the canvas is back to normal
+  function closeMagnifier() {
+    if (magEl) magEl.remove();
+    magEl = null;
+    magCanvas = null;
+    magRect = null;
+  }
+
   function buildMagnifier() {
     magEl = document.createElement("div");
     magEl.id = "magnifier";
@@ -6714,12 +6729,7 @@
     document.body.appendChild(magEl);
     magCanvas = magEl.querySelector("canvas");
 
-    magEl.querySelector(".mg-x").addEventListener("click", () => {
-      magEl.remove();
-      magEl = null;
-      magCanvas = null;
-      magRect = null;
-    });
+    magEl.querySelector(".mg-x").addEventListener("click", () => closeMagnifier());
     magEl.querySelector(".mg-zoom").addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b) return;
