@@ -706,7 +706,14 @@
 
   // The points of an elbow line: start, corners and end (made from the ends when there are none yet)
   function elbowPts(s) {
-    return s.pts || [{ x: s.x0, y: s.y0 }, { x: s.x1, y: s.y0 }, { x: s.x1, y: s.y1 }];
+    if (s.pts) return s.pts;
+    // Excalidraw-style default: three straight parts with the middle part at the middle of the line
+    const mx = (s.x0 + s.x1) / 2;
+    const my = (s.y0 + s.y1) / 2;
+    if (Math.abs(s.x1 - s.x0) >= Math.abs(s.y1 - s.y0)) {
+      return [{ x: s.x0, y: s.y0 }, { x: mx, y: s.y0 }, { x: mx, y: s.y1 }, { x: s.x1, y: s.y1 }];
+    }
+    return [{ x: s.x0, y: s.y0 }, { x: s.x0, y: my }, { x: s.x1, y: my }, { x: s.x1, y: s.y1 }];
   }
 
   // Every segment stays straight across or down: a corner is added where two points are not on one line
@@ -718,7 +725,21 @@
       if (last && Math.abs(last.x - q.x) > 0.01 && Math.abs(last.y - q.y) > 0.01) out.push({ x: q.x, y: last.y });
       out.push({ x: q.x, y: q.y });
     }
-    return out;
+    // a point between two others on the same straight line is not a corner: it is removed,
+    // so each straight part of the line has exactly one handle, in its middle
+    const res = [];
+    for (let i = 0; i < out.length; i++) {
+      const prev = res[res.length - 1];
+      const cur = out[i];
+      const next = out[i + 1];
+      if (prev && next) {
+        const sameX = Math.abs(prev.x - cur.x) < 0.01 && Math.abs(cur.x - next.x) < 0.01;
+        const sameY = Math.abs(prev.y - cur.y) < 0.01 && Math.abs(cur.y - next.y) < 0.01;
+        if (sameX || sameY) continue;
+      }
+      res.push(cur);
+    }
+    return res;
   }
 
   // After an end is moved, the elbow points follow the new ends
@@ -805,6 +826,18 @@
       if (kind === "elbow") s.pts = orthoFix(elbowPts(s));
       else delete s.pts;
       if (kind !== "round") delete s.ctrl;
+      if (kind === "round") {
+        // the arc's middle is 25% of the length away from the middle of the line (control point at 50%)
+        const dx = s.x1 - s.x0;
+        const dy = s.y1 - s.y0;
+        const L = Math.hypot(dx, dy);
+        if (L > 0) {
+          s.ctrl = {
+            x: (s.x0 + s.x1) / 2 + (-dy / L) * 0.5 * L,
+            y: (s.y0 + s.y1) / 2 + (dx / L) * 0.5 * L,
+          };
+        }
+      }
       s.arrowType = kind;
     }
     commit(before);
