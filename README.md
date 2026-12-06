@@ -1,4 +1,4 @@
-# PADA - Play Anything, Draw Anything
+# MK Whiteboard - Play Anything, Draw Anything
 
 A browser whiteboard, inspired by [Excalidraw](https://excalidraw.com/).
 
@@ -25,7 +25,7 @@ No build step is needed. Either:
 ## Project layout
 
 ```
-pada/
+mk-whiteboard/
 ├── index.html        # page shell: tabs, canvas, toolbar
 ├── src/
 │   ├── styles.css    # look and feel
