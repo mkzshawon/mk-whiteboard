@@ -3999,7 +3999,7 @@
       const tb = toolbarEl.getBoundingClientRect();
       el.style.bottom = Math.max(8, window.innerHeight - tb.top + 12) + "px";
     } else {
-      el.style.bottom = "16px";
+      el.style.bottom = "26px";
     }
   }
 
