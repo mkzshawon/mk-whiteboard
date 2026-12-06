@@ -3227,21 +3227,34 @@
     if (window.padaDesktop && window.padaDesktop.moveWindow) {
       for (const area of [ribbon, tabsEl]) {
         let last = null;
+        let pid = null;
+        const stop = () => {
+          if (pid !== null && area.hasPointerCapture && area.hasPointerCapture(pid)) area.releasePointerCapture(pid);
+          last = null;
+          pid = null;
+        };
         area.addEventListener("pointerdown", (ev) => {
-          if (ev.target.closest("button, input, .tab-wrap, .rb-menus, #winctl, .rb-drop")) return; // not an empty part
-          last = { x: ev.screenX, y: ev.screenY };
-          area.setPointerCapture(ev.pointerId);
+          if (ev.button !== 0) return;
+          if (ev.target.closest("button, input, select, textarea, .tab-wrap, .rb-menus, #winctl, .rb-drop, #help-panel, #tool-panel")) return;
+          last = { x: ev.screenX, y: ev.screenY, moved: false };
+          pid = ev.pointerId;
+          area.setPointerCapture(pid);
         });
         area.addEventListener("pointermove", (ev) => {
           if (!last) return;
-          window.padaDesktop.moveWindow(ev.screenX - last.x, ev.screenY - last.y);
-          last = { x: ev.screenX, y: ev.screenY };
+          if (ev.buttons === 0) {
+            stop(); // the button was released somewhere else: the drag ends
+            return;
+          }
+          const dx = ev.screenX - last.x;
+          const dy = ev.screenY - last.y;
+          if (!last.moved && Math.hypot(dx, dy) < 4) return; // a small movement is still a click
+          window.padaDesktop.moveWindow(dx, dy);
+          last = { x: ev.screenX, y: ev.screenY, moved: true };
         });
-        const endDrag = () => {
-          last = null;
-        };
-        area.addEventListener("pointerup", endDrag);
-        area.addEventListener("pointercancel", endDrag);
+        area.addEventListener("pointerup", stop);
+        area.addEventListener("pointercancel", stop);
+        area.addEventListener("lostpointercapture", stop);
       }
     }
 

@@ -502,9 +502,15 @@ ipcMain.handle("pada:loadAutosave", () => (fs.existsSync(autosavePath()) ? fs.re
 
 // Moves the overlay window by the mouse movement on the ribbon (used when the window is not full screen)
 ipcMain.on("pada:move", (_event, dx, dy) => {
-  if (!win) return;
-  const [x, y] = win.getPosition();
-  win.setPosition(Math.round(x + dx), Math.round(y + dy));
+  if (!win || win.isMaximized() || win.isFullScreen()) return;
+  const b = win.getBounds();
+  const area = screen.getDisplayMatching(b).workArea;
+  // the full-screen state covers the whole work area: it is not moved
+  if (b.width >= area.width - 4 && b.height >= area.height - 4) return;
+  // the window stays on the screen (at least 80 px of it remains visible)
+  const nx = Math.min(area.x + area.width - 80, Math.max(area.x + 80 - b.width, b.x + Math.round(dx)));
+  const ny = Math.min(area.y + area.height - 40, Math.max(area.y, b.y + Math.round(dy)));
+  win.setPosition(nx, ny);
 });
 
 // Window buttons in the ribbon: minimize, resize (full screen <-> smaller window), close
