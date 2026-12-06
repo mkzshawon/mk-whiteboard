@@ -1,21 +1,38 @@
 {
-  "name": "pada-desktop",
+  "name": "mk-whiteboard",
   "version": "0.1.0",
-  "description": "PADA - Play Anything, Draw Anything: desktop whiteboard overlay",
+  "description": "MK Whiteboard: an offline whiteboard for classrooms, with Bangla and English voice to text",
   "private": true,
   "main": "main.js",
   "scripts": {
     "prepare-web": "node prepare.js",
     "start": "node prepare.js && electron .",
-    "dist": "node prepare.js && electron-builder"
+    "dist": "node prepare.js && electron-builder --win"
   },
   "build": {
-    "appId": "com.pada.whiteboard",
-    "productName": "PADA",
+    "appId": "com.mkwhiteboard.app",
+    "productName": "MK Whiteboard",
     "files": [
       "main.js",
       "preload.js",
       "www/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "whisper",
+        "to": "whisper",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "models",
+        "to": "models",
+        "filter": [
+          "ggml-base.en.bin",
+          "ggml-small.bin"
+        ]
+      }
     ],
     "directories": {
       "output": "dist"
@@ -29,8 +46,10 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "shortcutName": "MK Whiteboard"
     },
+    "artifactName": "MK-Whiteboard-Setup-${version}.${ext}",
     "asarUnpack": [
       "**/node_modules/ffmpeg-static/**"
     ]

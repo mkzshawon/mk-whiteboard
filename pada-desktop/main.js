@@ -537,13 +537,15 @@ ipcMain.on("pada:window", (_event, action) => {
 });
 
 // ---------- Voice to Text (offline): whisper.cpp runs on one WAV file at a time ----------
-const whisperExe = path.join(__dirname, "whisper", "whisper-cli.exe");
+// In the installed app these folders are next to the program (process.resourcesPath); in the project, next to main.js
+const appDataDir = app.isPackaged ? process.resourcesPath : __dirname;
+const whisperExe = path.join(appDataDir, "whisper", "whisper-cli.exe");
 // English uses the small model (fast). Bangla uses the medium model (much better for Bangla).
 // If a model file is missing, the other one is used.
 function modelFor(lang) {
-  const base = path.join(__dirname, "models", "ggml-base.en.bin");
-  const small = path.join(__dirname, "models", "ggml-small.bin");
-  const medium = path.join(__dirname, "models", "ggml-medium.bin");
+  const base = path.join(appDataDir, "models", "ggml-base.en.bin");
+  const small = path.join(appDataDir, "models", "ggml-small.bin");
+  const medium = path.join(appDataDir, "models", "ggml-medium.bin");
   if (lang === "en") {
     // English: the fastest model that exists (base.en, then small, then medium)
     if (fs.existsSync(base)) return base;
