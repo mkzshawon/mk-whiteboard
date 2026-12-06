@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MK Whiteboard - Offline Whiteboard for Classrooms (Bangla and English)</title>
+  <meta name="description" content="MK Whiteboard is a free offline whiteboard for classrooms, with shapes, Clip Art, unit conversion, scientific constants, laser pointer, reveal, PDF and Word on the board, and offline Bangla and English voice to text.">
+  <meta name="keywords" content="MK Whiteboard, whiteboard, offline whiteboard, classroom whiteboard, online whiteboard, Bangla voice to text, speech to text, electron, education">
+  <style>
+    :root { --ink: #1d1b2e; --accent: #5f4bd8; --soft: #f4f2fb; --tab: #5ff7ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #ffffff; line-height: 1.6; }
+    header { background: linear-gradient(90deg, #dff6ff, #f3e9ff); padding: 56px 20px 48px; text-align: center; }
+    header h1 { margin: 0 0 8px; font-size: 40px; }
+    header p { margin: 0 auto 22px; max-width: 680px; font-size: 18px; }
+    .btn { display: inline-block; background: var(--accent); color: #ffffff; text-decoration: none; padding: 12px 26px; border-radius: 10px; font-weight: 600; margin: 4px; }
+    .btn.light { background: #ffffff; color: var(--accent); border: 1px solid var(--accent); }
+    section { max-width: 980px; margin: 0 auto; padding: 36px 20px; }
+    h2 { font-size: 26px; margin: 0 0 14px; }
+    ul.features { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    ul.features li { background: var(--soft); border-radius: 12px; padding: 16px 18px; }
+    ul.features strong { color: var(--accent); }
+    .download { background: var(--soft); border-radius: 14px; padding: 24px; text-align: center; }
+    .download code { background: #ffffff; padding: 2px 6px; border-radius: 6px; }
+    .req li, .limits li { margin: 6px 0; }
+    footer { text-align: center; color: #6b6890; font-size: 14px; padding: 28px 20px 40px; border-top: 1px solid #ece9f7; }
+    footer a { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>MK Whiteboard</h1>
+    <p>An offline whiteboard for classrooms and teaching. Draw, write, show PDF and Word pages, use Clip Art and scientific tools, and turn speech into text, all without an internet connection.</p>
+    <a class="btn" href="https://github.com/mkzshawon/mk-whiteboard/releases">Download for Windows</a>
+    <a class="btn light" href="https://github.com/mkzshawon/mk-whiteboard">View on GitHub</a>
+  </header>
+
+  <section>
+    <h2>Features</h2>
+    <ul class="features">
+      <li><strong>Drawing and shapes:</strong> lines, arrows, curved and right-angle (Elbow) lines, rectangles, circles, triangles, diamonds, pencil and text. Lines can be solid, dashed or dotted.</li>
+      <li><strong>Tools menu:</strong> camera (rectangle, circle, octagon), screen shot as picture or text, calculator and magnifier.</li>
+      <li><strong>Insert menu:</strong> tables, Clip Art for electrical, mechanical, civil, computer, chemistry and physics, unit conversion (17 categories) and scientific constants.</li>
+      <li><strong>Presentation:</strong> laser pointer in red, blue or green, Spot Light, and Reveal to uncover parts of the board step by step.</li>
+      <li><strong>PDF, Word and images:</strong> open them on the board and zoom from 50% to 200%.</li>
+      <li><strong>Voice to Text (offline):</strong> turns microphone or computer sound into text, shown as subtitles on the screen.</li>
+      <li><strong>Help:</strong> a searchable guide in Bangla and English.</li>
+      <li><strong>Board files:</strong> saved as <code>.mkz</code>; older <code>.pada</code> boards still open.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Download and install</h2>
+    <div class="download">
+      <p>Download <strong>MK-Whiteboard-Setup-0.1.0.exe</strong> from the latest release, then run it.</p>
+      <a class="btn" href="https://github.com/mkzshawon/mk-whiteboard/releases">Go to the latest release</a>
+      <p>If Windows shows "Unknown publisher", click <strong>More info</strong> and then <strong>Run anyway</strong>.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Requirements</h2>
+    <ul class="req">
+      <li>Windows 10 or 11 (64-bit)</li>
+      <li>A microphone, for Voice to Text (optional)</li>
+      <li>LibreOffice, only if you want to open Word files (install it separately)</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Notes</h2>
+    <ul class="limits">
+      <li>Voice to Text works best in English. Bangla voice recognition is still being improved.</li>
+      <li>The installer is large (about 0.7 to 1 GB) because it includes the offline speech model.</li>
+      <li>This version is not code-signed, so Windows may show a warning on first run.</li>
+    </ul>
+  </section>
+
+  <footer>
+    MK Whiteboard by <a href="https://github.com/mkzshawon">mkzshawon</a> &middot;
+    <a href="https://github.com/mkzshawon/mk-whiteboard">Source code</a> &middot; MIT License
+  </footer>
+
+</body>
+</html>
