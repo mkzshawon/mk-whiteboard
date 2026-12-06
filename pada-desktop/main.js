@@ -472,8 +472,8 @@ const autosavePath = () => path.join(app.getPath("userData"), "autosave.pada");
 ipcMain.handle("pada:saveBoard", async (_event, json, name) => {
   const r = await dialog.showSaveDialog(win, {
     title: "Save board",
-    defaultPath: name,
-    filters: [{ name: "PADA board", extensions: ["pada"] }],
+    defaultPath: name.endsWith(".mkz") ? name : name.replace(/\.pada$/, "") + ".mkz",
+    filters: [{ name: "MK Whiteboard board", extensions: ["mkz"] }],
   });
   if (r.canceled || !r.filePath) return null;
   fs.writeFileSync(r.filePath, json, "utf8");
@@ -484,7 +484,7 @@ ipcMain.handle("pada:openBoard", async () => {
   const r = await dialog.showOpenDialog(win, {
     title: "Open board",
     properties: ["openFile"],
-    filters: [{ name: "PADA board", extensions: ["pada"] }],
+    filters: [{ name: "MK Whiteboard board", extensions: ["mkz", "pada"] }],
   });
   if (r.canceled || !r.filePaths.length) return null;
   return fs.readFileSync(r.filePaths[0], "utf8");

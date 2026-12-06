@@ -3314,7 +3314,7 @@
     render();
   }
 
-  // One dialog per tab: save it (.pada / PDF / Image), rename it, do not save it, or cancel
+  // One dialog per tab: save it (.mkz / PDF / Image), rename it, do not save it, or cancel
   function askTabClose(i) {
     return new Promise((resolve) => {
       const box = document.createElement("div");
@@ -3336,7 +3336,7 @@
       const row = document.createElement("div");
       row.className = "pb-row pb-grid";
       const items = [
-        ["pada", "Save as .pada"],
+        ["pada", "Save as .mkz"],
         ["pdf", "Save as PDF"],
         ["image", "Save as Image"],
         ["rename", "Rename"],
@@ -3451,12 +3451,12 @@
     if (name === "File") {
       return (
         item("Open File",
-          btn("board-open", "Open board (.pada)") + "<hr />" +
+          btn("board-open", "Open board (.mkz)") + "<hr />" +
           btn("file", "PDF", ' data-kind="pdf"') + btn("file", "Image", ' data-kind="image"') +
           btn("file", "Word", ' data-kind="word"') + btn("file", "Video", ' data-kind="video"') +
           btn("file", "PowerPoint", ' data-kind="pptx"')) +
         item("Save As",
-          btn("save-pdf", "PDF") + btn("save-image", "Image") + "<hr />" + btn("board-save", "Save board (.pada)")) +
+          btn("save-pdf", "PDF") + btn("save-image", "Image") + "<hr />" + btn("board-save", "Save board (.mkz)")) +
         "<hr />" + btn("rename", "Rename") + btn("duplicate", "Duplicate") + btn("close", "Close")
       );
     }
@@ -4520,7 +4520,7 @@
     tabMenuEl.innerHTML = `
       <div class="tm-item"><div class="tm-label">Open File &#9656;</div>
         <div class="tm-sub">
-          <button data-act="board-open">Open board (.pada)</button>
+          <button data-act="board-open">Open board (.mkz)</button>
           <hr />
           <button data-act="file" data-kind="pdf">PDF</button>
           <button data-act="file" data-kind="image">Image</button>
@@ -4556,7 +4556,7 @@
           <button data-act="save-pdf">PDF</button>
           <button data-act="save-image">Image</button>
           <hr />
-          <button data-act="board-save">Save board (.pada)</button>
+          <button data-act="board-save">Save board (.mkz)</button>
         </div></div>
       <hr />
       <button data-act="rename">Rename</button>
@@ -6312,7 +6312,7 @@
     render();
   }
 
-  /* ---------- Save board (.pada), Open board, Auto-save ---------- */
+  /* ---------- Save board (.mkz), Open board, Auto-save ---------- */
 
   let autosaveOn = true;
   let lastAutoJson = "";
@@ -6367,7 +6367,7 @@
   async function saveBoardFile() {
     finishEditing();
     const json = boardsToJson();
-    const name = `${(boards[active] ? boards[active].name : "board").replace(/\s+/g, "_")}.pada`;
+    const name = `${(boards[active] ? boards[active].name : "board").replace(/\s+/g, "_")}.mkz`;
     try {
       if (window.padaDesktop && window.padaDesktop.saveBoard) {
         if (await window.padaDesktop.saveBoard(json, name)) lastAutoJson = json;
@@ -6388,7 +6388,7 @@
       }
       const input = document.createElement("input");
       input.type = "file";
-      input.accept = ".pada,application/json";
+      input.accept = ".mkz,.pada,application/json";
       input.addEventListener("change", async () => {
         const f = input.files[0];
         if (f) await restoreBoards(JSON.parse(await f.text()));
