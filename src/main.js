@@ -3227,21 +3227,34 @@
     if (window.padaDesktop && window.padaDesktop.moveWindow) {
       for (const area of [ribbon, tabsEl]) {
         let last = null;
+        let pid = null;
+        const stop = () => {
+          if (pid !== null && area.hasPointerCapture && area.hasPointerCapture(pid)) area.releasePointerCapture(pid);
+          last = null;
+          pid = null;
+        };
         area.addEventListener("pointerdown", (ev) => {
-          if (ev.target.closest("button, input, .tab-wrap, .rb-menus, #winctl, .rb-drop")) return; // not an empty part
-          last = { x: ev.screenX, y: ev.screenY };
-          area.setPointerCapture(ev.pointerId);
+          if (ev.button !== 0) return;
+          if (ev.target.closest("button, input, select, textarea, .tab-wrap, .rb-menus, #winctl, .rb-drop, #help-panel, #tool-panel")) return;
+          last = { x: ev.screenX, y: ev.screenY, moved: false };
+          pid = ev.pointerId;
+          area.setPointerCapture(pid);
         });
         area.addEventListener("pointermove", (ev) => {
           if (!last) return;
-          window.padaDesktop.moveWindow(ev.screenX - last.x, ev.screenY - last.y);
-          last = { x: ev.screenX, y: ev.screenY };
+          if (ev.buttons === 0) {
+            stop(); // the button was released somewhere else: the drag ends
+            return;
+          }
+          const dx = ev.screenX - last.x;
+          const dy = ev.screenY - last.y;
+          if (!last.moved && Math.hypot(dx, dy) < 4) return; // a small movement is still a click
+          window.padaDesktop.moveWindow(dx, dy);
+          last = { x: ev.screenX, y: ev.screenY, moved: true };
         });
-        const endDrag = () => {
-          last = null;
-        };
-        area.addEventListener("pointerup", endDrag);
-        area.addEventListener("pointercancel", endDrag);
+        area.addEventListener("pointerup", stop);
+        area.addEventListener("pointercancel", stop);
+        area.addEventListener("lostpointercapture", stop);
       }
     }
 
@@ -3314,7 +3327,7 @@
     render();
   }
 
-  // One dialog per tab: save it (.pada / PDF / Image), rename it, do not save it, or cancel
+  // One dialog per tab: save it (.mkz / PDF / Image), rename it, do not save it, or cancel
   function askTabClose(i) {
     return new Promise((resolve) => {
       const box = document.createElement("div");
@@ -3336,7 +3349,7 @@
       const row = document.createElement("div");
       row.className = "pb-row pb-grid";
       const items = [
-        ["pada", "Save as .pada"],
+        ["pada", "Save as .mkz"],
         ["pdf", "Save as PDF"],
         ["image", "Save as Image"],
         ["rename", "Rename"],
@@ -3451,12 +3464,12 @@
     if (name === "File") {
       return (
         item("Open File",
-          btn("board-open", "Open board (.pada)") + "<hr />" +
+          btn("board-open", "Open board (.mkz)") + "<hr />" +
           btn("file", "PDF", ' data-kind="pdf"') + btn("file", "Image", ' data-kind="image"') +
           btn("file", "Word", ' data-kind="word"') + btn("file", "Video", ' data-kind="video"') +
           btn("file", "PowerPoint", ' data-kind="pptx"')) +
         item("Save As",
-          btn("save-pdf", "PDF") + btn("save-image", "Image") + "<hr />" + btn("board-save", "Save board (.pada)")) +
+          btn("save-pdf", "PDF") + btn("save-image", "Image") + "<hr />" + btn("board-save", "Save board (.mkz)")) +
         "<hr />" + btn("rename", "Rename") + btn("duplicate", "Duplicate") + btn("close", "Close")
       );
     }
@@ -3999,7 +4012,7 @@
       const tb = toolbarEl.getBoundingClientRect();
       el.style.bottom = Math.max(8, window.innerHeight - tb.top + 12) + "px";
     } else {
-      el.style.bottom = "16px";
+      el.style.bottom = "26px";
     }
   }
 
@@ -4128,7 +4141,7 @@
     zoomEl = document.createElement("div");
     zoomEl.id = "zoom-bar";
     zoomEl.innerHTML =
-      '<span class="zb-kind"></span><input class="zb-range" type="range" min="50" max="200" step="1" />' +
+      '<span class="zb-kind"></span><input class="zb-range" type="range" min="25" max="300" step="1" />' +
       '<span class="zb-pct"></span>';
     document.body.appendChild(zoomEl);
     const range = zoomEl.querySelector(".zb-range");
@@ -4520,7 +4533,7 @@
     tabMenuEl.innerHTML = `
       <div class="tm-item"><div class="tm-label">Open File &#9656;</div>
         <div class="tm-sub">
-          <button data-act="board-open">Open board (.pada)</button>
+          <button data-act="board-open">Open board (.mkz)</button>
           <hr />
           <button data-act="file" data-kind="pdf">PDF</button>
           <button data-act="file" data-kind="image">Image</button>
@@ -4556,7 +4569,7 @@
           <button data-act="save-pdf">PDF</button>
           <button data-act="save-image">Image</button>
           <hr />
-          <button data-act="board-save">Save board (.pada)</button>
+          <button data-act="board-save">Save board (.mkz)</button>
         </div></div>
       <hr />
       <button data-act="rename">Rename</button>
@@ -6312,7 +6325,7 @@
     render();
   }
 
-  /* ---------- Save board (.pada), Open board, Auto-save ---------- */
+  /* ---------- Save board (.mkz), Open board, Auto-save ---------- */
 
   let autosaveOn = true;
   let lastAutoJson = "";
@@ -6367,7 +6380,7 @@
   async function saveBoardFile() {
     finishEditing();
     const json = boardsToJson();
-    const name = `${(boards[active] ? boards[active].name : "board").replace(/\s+/g, "_")}.pada`;
+    const name = `${(boards[active] ? boards[active].name : "board").replace(/\s+/g, "_")}.mkz`;
     try {
       if (window.padaDesktop && window.padaDesktop.saveBoard) {
         if (await window.padaDesktop.saveBoard(json, name)) lastAutoJson = json;
@@ -6388,7 +6401,7 @@
       }
       const input = document.createElement("input");
       input.type = "file";
-      input.accept = ".pada,application/json";
+      input.accept = ".mkz,.pada,application/json";
       input.addEventListener("change", async () => {
         const f = input.files[0];
         if (f) await restoreBoards(JSON.parse(await f.text()));
