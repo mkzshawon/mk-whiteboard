@@ -551,7 +551,10 @@ function modelFor(lang) {
     if (fs.existsSync(base)) return base;
     return fs.existsSync(small) ? small : medium;
   }
-  // Bangla -> English: the small model is about three times faster than medium (medium takes 15-30 s per piece)
+  // Bangla -> English: a quantized small model (q5_1) is faster than small and about the same quality;
+  // the normal small model is used if it is not there, and medium if neither is there
+  const smallQ = path.join(__dirname, "models", "ggml-small-q5_1.bin");
+  if (fs.existsSync(smallQ)) return smallQ;
   return fs.existsSync(small) ? small : medium;
 }
 

@@ -4,7 +4,7 @@
 // and is passed to the board through onText.
 window.PADA_VOICE = (function () {
   const RATE = 16000;        // Whisper works with 16 kHz audio
-  const CHUNK_SECONDS = 5;   // length of each piece of speech sent to Whisper
+  const CHUNK_SECONDS = 3;   // length of each piece of speech sent to Whisper (shorter = faster subtitles)
   const MIN_LEVEL = 0.0015;  // quieter pieces are skipped, so silence does not turn into made-up words
 
   let running = false;
