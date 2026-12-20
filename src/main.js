@@ -4017,16 +4017,30 @@
     }
   }
 
+  // Caption and alert texts: in Bangla when the Bangla (Bangla script) option is chosen
+  function voiceText(text) {
+    if (voiceOpts.lang !== "bn-bn") return text;
+    const bn = {
+      "Listening…": "এখন বলুন....",
+      "Recognising…": "লেখা হচ্ছে…",
+      "Listening… (microphone is very quiet)": "এখন বলুন.... (মাইক্রোফোন খুব নিঃশব্দ, অন্য মাইক্রোফোন বাছুন)",
+      "Tick Microphone or Speaker first.": "প্রথমে Microphone বা Speaker নির্বাচন করুন।",
+    };
+    if (bn[text]) return bn[text];
+    if (text.indexOf("Error: ") === 0) return "ত্রুটি: " + text.slice(7);
+    return text;
+  }
+
   function startVoice() {
     if (voiceOn) return;
     if (!voiceOpts.mic && !voiceOpts.spk) {
-      voiceNote = "Tick Microphone or Speaker first.";
+      voiceNote = voiceText("Tick Microphone or Speaker first.");
       drawCaption();
-      alert("Tick Microphone or Speaker first.");
+      alert(voiceText("Tick Microphone or Speaker first."));
       return;
     }
     voiceLines = [];
-    voiceNote = "Listening…";
+    voiceNote = voiceText("Listening…");
     voiceOn = true;
     drawCaption();
     window.PADA_VOICE.start(
@@ -4035,14 +4049,14 @@
       appendVoiceText,
       (msg) => {
         // the error is shown on the subtitle line
-        voiceNote = "Error: " + msg;
+        voiceNote = voiceText("Error: " + msg);
         voiceLines = [];
         stopVoice(true);
       },
       (msg) => {
         // a status line (Listening… / Recognising…) while no words are there yet
         if (voiceOn && !voiceLines.length) {
-          voiceNote = msg;
+          voiceNote = voiceText(msg);
           drawCaption();
         }
       }
