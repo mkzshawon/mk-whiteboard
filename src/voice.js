@@ -130,7 +130,9 @@ window.PADA_VOICE = (function () {
       return; // silence
     }
     console.log("[voice] sending to Whisper (" + lang + ")");
-    if (pending >= 2) {
+    // Bangla script is slower on this computer: more pieces may wait for Whisper before any is skipped
+    const maxPending = lang === "bn-bn" ? 4 : 2;
+    if (pending >= maxPending) {
       // Whisper is behind: this piece is skipped, so the caption stays close to the speech
       console.log("[voice] skipped a piece, Whisper is busy");
       return;
