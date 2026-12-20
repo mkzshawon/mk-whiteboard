@@ -5,6 +5,7 @@
 import io
 import json
 import sys
+import time
 import wave
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -36,6 +37,7 @@ class Handler(BaseHTTPRequestHandler):
         lang = query.get("lang", ["bn"])[0]
         size = int(self.headers.get("Content-Length", 0))
         wav = self.rfile.read(size)
+        started = time.time()
         try:
             samples = wav_to_samples(wav)
             segments, info = model.transcribe(
@@ -47,6 +49,7 @@ class Handler(BaseHTTPRequestHandler):
             )
             text = " ".join(s.text.strip() for s in segments).strip()
             status = 200
+            print(f"took {time.time() - started:.1f} s, {len(samples) / 16000:.1f} s of audio, text: {text[:60]!r}", flush=True)
         except Exception as err:            # report the problem to the app, and keep the server running
             text = ""
             status = 500

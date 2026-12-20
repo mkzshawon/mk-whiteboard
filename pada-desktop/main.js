@@ -568,7 +568,9 @@ function ensureBanglaServer() {
   if (asrProcess) return;
   const script = path.join(appDataDir, "asr", "bangla_server.py");
   // "small" writes Bangla letters (the base model writes Bangla as Latin letters); 5-second pieces keep up with it
-  asrProcess = spawn(process.env.PADA_PYTHON || "python", [script, process.env.PADA_BANGLA_MODEL || "small", "8765"], { windowsHide: true, stdio: "ignore" });
+  // the server's messages (timing, errors) go to a log file: %APPDATA%\mk-whiteboard\bangla-server.log
+  const logFile = fs.openSync(path.join(app.getPath("userData"), "bangla-server.log"), "a");
+  asrProcess = spawn(process.env.PADA_PYTHON || "python", [script, process.env.PADA_BANGLA_MODEL || "small", "8765"], { windowsHide: true, stdio: ["ignore", logFile, logFile] });
   asrProcess.on("exit", () => { asrProcess = null; });
 }
 
