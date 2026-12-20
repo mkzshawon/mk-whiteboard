@@ -1,7 +1,7 @@
 # Bangla speech to text in Bangla script, offline, with faster-whisper.
 # The model is loaded once; the desktop app sends each WAV piece (16 kHz, mono) to
 #   http://127.0.0.1:8765/transcribe?lang=bn
-# Usage: py bangla_server.py [model] [port]    (model: small, medium, ... ; default small)
+# Usage: py bangla_server.py [model] [port]    (model: base, small, medium, ... ; default base)
 import io
 import json
 import sys
@@ -12,9 +12,11 @@ from urllib.parse import parse_qs, urlparse
 import numpy as np
 from faster_whisper import WhisperModel
 
-MODEL = sys.argv[1] if len(sys.argv) > 1 else "small"
+MODEL = sys.argv[1] if len(sys.argv) > 1 else "base"
 PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8765
-model = WhisperModel(MODEL, device="cpu", compute_type="int8")
+import os
+
+model = WhisperModel(MODEL, device="cpu", compute_type="int8", cpu_threads=os.cpu_count() or 4)
 
 
 def wav_to_samples(wav_bytes):

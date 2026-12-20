@@ -567,7 +567,8 @@ let asrProcess = null;
 function ensureBanglaServer() {
   if (asrProcess) return;
   const script = path.join(appDataDir, "asr", "bangla_server.py");
-  asrProcess = spawn(process.env.PADA_PYTHON || "python", [script, "small", "8765"], { windowsHide: true, stdio: "ignore" });
+  // "base" is about three times faster than "small" on this computer, so the subtitles keep up with the speech
+  asrProcess = spawn(process.env.PADA_PYTHON || "python", [script, process.env.PADA_BANGLA_MODEL || "base", "8765"], { windowsHide: true, stdio: "ignore" });
   asrProcess.on("exit", () => { asrProcess = null; });
 }
 
