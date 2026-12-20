@@ -16,6 +16,7 @@ window.PADA_VOICE = (function () {
   let queue = Promise.resolve();
   let pending = 0;           // pieces waiting for Whisper
   let lang = "bn";
+  let chunkSeconds = 3; // Bangla script (small model) needs 5-second pieces so that Whisper keeps up
   let onText = null;
   let onError = null;
   let onStatus = () => {};
@@ -162,6 +163,7 @@ window.PADA_VOICE = (function () {
     }
     running = true;
     lang = chosenLang;
+    chunkSeconds = chosenLang === "bn-bn" ? 5 : CHUNK_SECONDS;
     onText = textCallback;
     onError = errorCallback;
     onStatus = statusCallback || (() => {});
@@ -190,7 +192,7 @@ window.PADA_VOICE = (function () {
         const data = e.inputBuffer.getChannelData(0);
         pieces.push(new Float32Array(data));
         pieceLength += data.length;
-        if (pieceLength >= RATE * CHUNK_SECONDS) sendPiece();
+        if (pieceLength >= RATE * chunkSeconds) sendPiece();
       };
     } catch (err) {
       const msg = err && err.name === "NotAllowedError"
