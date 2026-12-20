@@ -3507,9 +3507,8 @@
     const tick = (on) => (on ? "✔ " : "   ");
     const voiceHtml =
       '<div class="tm-head">Language</div>' +
-      btn("v-lang", tick(voiceOpts.lang === "bn") + "Bangla", ' data-lang="bn"') +
       btn("v-lang", tick(voiceOpts.lang === "en") + "English", ' data-lang="en"') +
-      btn("v-lang", tick(voiceOpts.lang === "auto") + "Bangla + English", ' data-lang="auto"') +
+      btn("v-lang", tick(voiceOpts.lang === "bn-en") + "Bangla → English", ' data-lang="bn-en"') +
       "<hr />" +
       '<div class="tm-head">Source</div>' +
       btn("v-src", tick(voiceOpts.mic) + "Microphone", ' data-src="mic"') +
@@ -3965,7 +3964,7 @@
 
   /* ---------- Voice to Text (Microphone / Speaker, Bangla / English) ---------- */
 
-  let voiceOpts = { lang: "bn", mic: true, micId: null, spk: false }; // micId null = Auto detect
+  let voiceOpts = { lang: "en", mic: true, micId: null, spk: false }; // micId null = Auto detect
   let voiceMicList = [];   // the computer's microphones, for the menu
   let voiceOn = false;
   let voiceLines = [];     // all recognised lines (only the last two are shown)

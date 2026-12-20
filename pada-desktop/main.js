@@ -575,7 +575,9 @@ ipcMain.handle("pada:transcribe", async (_event, wavData, lang) => {
     await new Promise((resolve, reject) => {
       execFile(
         whisperExe,
-        ["-m", whisperModel, "-f", tmpWav, "-l", lang, "-nt", "-np", "-oj", "-of", base,
+        // "bn-en": the Bangla speech is translated into English text (Whisper translate, -tr)
+        ["-m", whisperModel, "-f", tmpWav, "-l", lang === "bn-en" ? "bn" : lang,
+          ...(lang === "bn-en" ? ["-tr"] : []), "-nt", "-np", "-oj", "-of", base,
           "-bs", "1", "-bo", "1", "-t", String(Math.max(2, os.cpus().length)), ...promptFor(lang)],
         { windowsHide: true, timeout: 120000, maxBuffer: 8 * 1024 * 1024 },
         (err) => (err ? reject(err) : resolve())
