@@ -553,6 +553,9 @@ function modelFor(lang) {
   }
   // Bangla -> English: a quantized small model (q5_1) is faster than small and about the same quality;
   // the normal small model is used if it is not there, and medium if neither is there
+  // Bangla -> English: the fastest multilingual model that exists is used first (base, then small q5_1, then small, then medium)
+  const baseMulti = path.join(__dirname, "models", "ggml-base.bin");
+  if (fs.existsSync(baseMulti)) return baseMulti;
   const smallQ = path.join(__dirname, "models", "ggml-small-q5_1.bin");
   if (fs.existsSync(smallQ)) return smallQ;
   return fs.existsSync(small) ? small : medium;
