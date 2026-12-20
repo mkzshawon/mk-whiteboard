@@ -546,19 +546,14 @@ function modelFor(lang) {
   const base = path.join(appDataDir, "models", "ggml-base.en.bin");
   const small = path.join(appDataDir, "models", "ggml-small.bin");
   const medium = path.join(appDataDir, "models", "ggml-medium.bin");
-  if (lang === "en") {
-    // English: the fastest model that exists (base.en, then small, then medium)
-    if (fs.existsSync(base)) return base;
-    return fs.existsSync(small) ? small : medium;
-  }
-  // Bangla -> English: a quantized small model (q5_1) is faster than small and about the same quality;
-  // the normal small model is used if it is not there, and medium if neither is there
-  // Bangla -> English: the fastest multilingual model that exists is used first (base, then small q5_1, then small, then medium)
-  const baseMulti = path.join(__dirname, "models", "ggml-base.bin");
-  if (fs.existsSync(baseMulti)) return baseMulti;
-  const smallQ = path.join(__dirname, "models", "ggml-small-q5_1.bin");
-  if (fs.existsSync(smallQ)) return smallQ;
-  return fs.existsSync(small) ? small : medium;
+  const baseMulti = path.join(appDataDir, "models", "ggml-base.bin");
+  const smallQ = path.join(appDataDir, "models", "ggml-small-q5_1.bin");
+  const first = (list) => list.find((f) => fs.existsSync(f)) || list[list.length - 1];
+  if (lang === "en") return first([base, small, medium]);
+  // Bangla -> English (fast): the multilingual base model (about 1 s per piece)
+  if (lang === "bn-fast") return first([baseMulti, smallQ, small, medium]);
+  // Bangla -> English (accurate): the quantized small model (about 2.5 s per piece)
+  return first([smallQ, small, medium, baseMulti]);
 }
 
 // Bangla speech: a sentence written in Bangla script tells Whisper to write Bangla letters, not Latin spelling
@@ -583,8 +578,8 @@ ipcMain.handle("pada:transcribe", async (_event, wavData, lang) => {
       execFile(
         whisperExe,
         // "bn-en": the Bangla speech is translated into English text (Whisper translate, -tr)
-        ["-m", whisperModel, "-f", tmpWav, "-l", lang === "bn-en" ? "bn" : lang,
-          ...(lang === "bn-en" ? ["-tr"] : []), "-nt", "-np", "-oj", "-of", base,
+        ["-m", whisperModel, "-f", tmpWav, "-l", lang.startsWith("bn") ? "bn" : lang,
+          ...(lang.startsWith("bn") ? ["-tr"] : []), "-nt", "-np", "-oj", "-of", base,
           "-bs", "1", "-bo", "1", "-t", String(Math.max(2, os.cpus().length)), ...promptFor(lang)],
         { windowsHide: true, timeout: 120000, maxBuffer: 8 * 1024 * 1024 },
         (err) => (err ? reject(err) : resolve())
