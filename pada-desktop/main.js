@@ -562,7 +562,39 @@ function promptFor(lang) {
   return [];
 }
 
+// Bangla script (faster-whisper): a small Python server, started once and kept running
+let asrProcess = null;
+function ensureBanglaServer() {
+  if (asrProcess) return;
+  const script = path.join(appDataDir, "asr", "bangla_server.py");
+  asrProcess = spawn(process.env.PADA_PYTHON || "python", [script, "small", "8765"], { windowsHide: true, stdio: "ignore" });
+  asrProcess.on("exit", () => { asrProcess = null; });
+}
+
+async function transcribeBangla(wavData) {
+  ensureBanglaServer();
+  for (let i = 0; i < 120; i++) {
+    try {
+      const r = await fetch("http://127.0.0.1:8765/transcribe?lang=bn", {
+        method: "POST",
+        body: Buffer.from(wavData),
+        headers: { "Content-Type": "audio/wav" },
+      });
+      if (r.ok) return ((await r.json()).text || "").replace(/\s+/g, " ").trim();
+    } catch (err) {
+      // the server is still starting (the model is loading)
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error("The Bangla server did not start. Install Python and faster-whisper (see the guide).");
+}
+
+app.on("will-quit", () => {
+  if (asrProcess) asrProcess.kill();
+});
+
 ipcMain.handle("pada:transcribe", async (_event, wavData, lang) => {
+  if (lang === "bn-bn") return transcribeBangla(wavData);
   const whisperModel = modelFor(lang);
   if (!fs.existsSync(whisperExe) || !fs.existsSync(whisperModel)) {
     throw new Error("Whisper program or model not found: pada-desktop\\whisper and pada-desktop\\models");
