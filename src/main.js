@@ -3510,6 +3510,7 @@
       btn("v-lang", tick(voiceOpts.lang === "en") + "English", ' data-lang="en"') +
       btn("v-lang", tick(voiceOpts.lang === "bn-fast") + "Bangla → English (fast)", ' data-lang="bn-fast"') +
       btn("v-lang", tick(voiceOpts.lang === "bn-acc") + "Bangla → English (accurate)", ' data-lang="bn-acc"') +
+      btn("v-lang", tick(voiceOpts.lang === "bn-bn") + "Bangla (Bangla script)", ' data-lang="bn-bn"') +
       "<hr />" +
       '<div class="tm-head">Source</div>' +
       btn("v-src", tick(voiceOpts.mic) + "Microphone", ' data-src="mic"') +
