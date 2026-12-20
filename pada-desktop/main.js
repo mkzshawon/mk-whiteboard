@@ -551,7 +551,8 @@ function modelFor(lang) {
     if (fs.existsSync(base)) return base;
     return fs.existsSync(small) ? small : medium;
   }
-  return fs.existsSync(medium) ? medium : small;
+  // Bangla -> English: the small model is about three times faster than medium (medium takes 15-30 s per piece)
+  return fs.existsSync(small) ? small : medium;
 }
 
 // Bangla speech: a sentence written in Bangla script tells Whisper to write Bangla letters, not Latin spelling
